@@ -1,0 +1,105 @@
+<!-- ==================== COMPONENT: HOME DASHBOARD CARDS ==================== -->
+<section id="view-home" class="space-y-8">
+    <!-- Hero Banner -->
+    <div class="bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white rounded-3xl p-8 sm:p-10 shadow-xl border border-slate-800">
+        <div class="max-w-3xl">
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold uppercase tracking-wider bg-blue-500/20 text-blue-300 border border-blue-400/30 mb-4">
+                SQLite + Whisper Studio
+            </span>
+            <h2 class="text-3xl sm:text-4xl font-bold tracking-tight mb-3">
+                Master Listening with Interactive Transcripts
+            </h2>
+            <p class="text-slate-300 text-base leading-relaxed">
+                Choose a workspace below to browse your video library, study word-by-word with keyboard replay, or fine-tune transcript JSON data stored in SQLite.
+            </p>
+        </div>
+    </div>
+
+    <!-- Feature Cards Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Card 1: Available Videos -->
+        <div
+            onclick="navigateTo('videos')"
+            class="group bg-white rounded-2xl p-6 border border-slate-200/90 shadow-md hover:shadow-xl hover:-translate-y-1 hover:border-blue-300 transition-all duration-200 cursor-pointer flex flex-col justify-between"
+        >
+            <div>
+                <div class="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mb-5 group-hover:bg-blue-600 group-hover:text-white transition-colors">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                <h3 class="text-xl font-bold text-slate-900 mb-2 group-hover:text-blue-600 transition-colors">
+                    Available Videos
+                </h3>
+                <p class="text-sm text-slate-600 leading-relaxed mb-6">
+                    Browse all videos, filter by category or study status, search titles, and study with word-synced playback and <kbd class="px-1.5 py-0.5 text-xs bg-slate-100 border border-slate-300 rounded">Ctrl</kbd> replay.
+                </p>
+            </div>
+            <div class="flex items-center justify-between pt-4 border-t border-slate-100">
+                <span id="home-video-count" class="text-xs font-bold uppercase tracking-wider text-slate-400">
+                    Loading library...
+                </span>
+                <span class="text-sm font-semibold text-blue-600 group-hover:translate-x-1 transition-transform">
+                    Open Library →
+                </span>
+            </div>
+        </div>
+
+        <!-- Card 2: Transcript Editor -->
+        <div
+            onclick="navigateTo('editor')"
+            class="group bg-white rounded-2xl p-6 border border-slate-200/90 shadow-md hover:shadow-xl hover:-translate-y-1 hover:border-indigo-300 transition-all duration-200 cursor-pointer flex flex-col justify-between"
+        >
+            <div>
+                <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-5 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                </div>
+                <h3 class="text-xl font-bold text-slate-900 mb-2 group-hover:text-indigo-600 transition-colors">
+                    Transcript Editor
+                </h3>
+                <p class="text-sm text-slate-600 leading-relaxed mb-6">
+                    Edit video metadata, fix transcribed words or timestamps in a visual editor, or edit raw JSON transcripts directly and save changes to SQLite.
+                </p>
+            </div>
+            <div class="flex items-center justify-between pt-4 border-t border-slate-100">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">
+                    Word & JSON Modes
+                </span>
+                <span class="text-sm font-semibold text-indigo-600 group-hover:translate-x-1 transition-transform">
+                    Open Editor →
+                </span>
+            </div>
+        </div>
+
+        <!-- Card 3: Upload & Transcribe -->
+        <div
+            onclick="toggleUploadModal(true)"
+            class="group bg-white rounded-2xl p-6 border border-slate-200/90 shadow-md hover:shadow-xl hover:-translate-y-1 hover:border-emerald-300 transition-all duration-200 cursor-pointer flex flex-col justify-between"
+        >
+            <div>
+                <div class="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-5 group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                    </svg>
+                </div>
+                <h3 class="text-xl font-bold text-slate-900 mb-2 group-hover:text-emerald-600 transition-colors">
+                    Upload & Transcribe
+                </h3>
+                <p class="text-sm text-slate-600 leading-relaxed mb-6">
+                    Add a new video or audio file to generate word-level JSON transcripts automatically and store everything in your local database.
+                </p>
+            </div>
+            <div class="flex items-center justify-between pt-4 border-t border-slate-100">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-400">
+                    MP4 / MP3 / WAV
+                </span>
+                <span class="text-sm font-semibold text-emerald-600 group-hover:translate-x-1 transition-transform">
+                    Upload Media →
+                </span>
+            </div>
+        </div>
+    </div>
+</section>

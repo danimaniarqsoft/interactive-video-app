@@ -1,0 +1,68 @@
+<!-- ==================== COMPONENT: VIDEO LIST VIEW ==================== -->
+<section id="view-videos" class="hidden">
+    <div class="bg-white rounded-2xl shadow-lg border border-slate-200/90 overflow-hidden">
+        <div class="p-6 border-b border-slate-100">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-900">Available Videos</h2>
+                    <p class="text-xs text-slate-500 mt-0.5">Click any video row to open the interactive transcript player.</p>
+                </div>
+            </div>
+
+            <div class="flex flex-col gap-4 bg-slate-50/90 p-4 rounded-xl border border-slate-200/80">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                        Search by Video Name
+                    </label>
+                    <input
+                        id="search-input"
+                        type="text"
+                        placeholder="Type to search..."
+                        class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-shadow"
+                    />
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                            Filter by Category
+                        </label>
+                        <div id="category-filters" class="flex flex-wrap gap-2"></div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                            Filter by Study State
+                        </label>
+                        <div id="state-filters" class="flex flex-wrap gap-2"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+                <thead>
+                    <tr class="bg-slate-50/80 text-slate-500 text-xs uppercase tracking-wider">
+                        <th class="px-6 py-4 font-bold border-b border-slate-200">Video Name</th>
+                        <th class="px-6 py-4 font-bold border-b border-slate-200">Category</th>
+                        <th class="px-6 py-4 font-bold border-b border-slate-200">State</th>
+                    </tr>
+                </thead>
+                <tbody id="video-table-body" class="divide-y divide-slate-100 text-slate-700"></tbody>
+            </table>
+        </div>
+
+        <div class="p-4 border-t border-slate-100 bg-slate-50/70 flex items-center justify-between text-sm">
+            <span id="pagination-info" class="text-slate-600 font-medium">Showing page 1 of 1</span>
+            <div class="flex gap-2">
+                <button id="btn-prev-page" class="px-4 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold uppercase tracking-wider text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors">
+                    Previous
+                </button>
+                <button id="btn-next-page" class="px-4 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold uppercase tracking-wider text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors">
+                    Next
+                </button>
+            </div>
+        </div>
+    </div>
+</section>

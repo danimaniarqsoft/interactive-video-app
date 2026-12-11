@@ -1,0 +1,45 @@
+<!-- ==================== COMPONENT: UPLOAD & TRANSCRIBE MODAL ==================== -->
+<div id="upload-modal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-2xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+            <h3 class="text-lg font-bold text-slate-900">Upload & Transcribe Media</h3>
+            <button id="btn-close-upload" type="button" class="text-slate-400 hover:text-slate-700 font-bold text-lg cursor-pointer">✕</button>
+        </div>
+
+        <form id="upload-form" class="flex flex-col gap-4">
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    Audio or Video File (.mp4, .mp3, .wav)
+                </label>
+                <input id="upload-file" type="file" accept=".mp4,.mp3,.wav,.m4a,.webm" required class="w-full text-sm text-slate-700 border border-slate-300 rounded-xl p-2" />
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    Custom Title (Optional - Auto-inferred if blank)
+                </label>
+                <input id="upload-title" type="text" placeholder="Leave blank for AI auto-title" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm" />
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                    Custom Category (Optional - Auto-inferred if blank)
+                </label>
+                <input id="upload-category" type="text" placeholder="e.g., Education, Tech, Music" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm" />
+            </div>
+
+            <div id="upload-status" class="hidden text-xs font-semibold text-blue-700 bg-blue-50 border border-blue-200 p-3 rounded-xl">
+                Transcribing with Whisper & generating metadata... Please wait.
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" id="btn-cancel-upload" class="px-4 py-2 text-xs font-bold uppercase tracking-wider bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl cursor-pointer">
+                    Cancel
+                </button>
+                <button type="submit" id="btn-submit-upload" class="px-4 py-2 text-xs font-bold uppercase tracking-wider bg-blue-600 hover:bg-blue-700 text-white rounded-xl cursor-pointer">
+                    Start Transcription
+                </button>
+            </div>
+        </form>
+    </div>
+</div>

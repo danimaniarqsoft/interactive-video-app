@@ -1,0 +1,95 @@
+<!-- ==================== COMPONENT: TRANSCRIPT EDITOR VIEW ==================== -->
+<section id="view-editor" class="hidden space-y-6">
+    <div class="bg-white rounded-2xl shadow-lg border border-slate-200/90 p-6">
+        <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-100 pb-5 mb-6">
+            <div>
+                <h2 class="text-2xl font-bold text-slate-900">Transcript & Metadata Editor</h2>
+                <p class="text-sm text-slate-500 mt-1">Select a video, refine its words or timestamps, and save directly to SQLite.</p>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <span id="editor-save-badge" class="hidden text-xs font-bold uppercase tracking-wider px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    Saved!
+                </span>
+                <button id="btn-save-editor" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow-sm transition-all cursor-pointer">
+                    Save Changes to DB
+                </button>
+            </div>
+        </div>
+
+        <!-- Video Selector + Metadata Fields -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+            <div>
+                <label for="editor-video-select" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                    Select Video
+                </label>
+                <select id="editor-video-select" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="">-- Choose a video --</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="editor-title-input" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                    Video Title
+                </label>
+                <input id="editor-title-input" type="text" placeholder="Video title" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <div>
+                <label for="editor-category-input" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                    Category
+                </label>
+                <input id="editor-category-input" type="text" placeholder="e.g., Education, Tech" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+        </div>
+
+        <!-- Mode Switcher: Word Tokens vs Raw JSON -->
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200/80">
+                <button id="editor-mode-words" type="button" class="px-4 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg bg-white text-slate-900 shadow-2xs cursor-pointer">
+                    Word & Timestamp Editor
+                </button>
+                <button id="editor-mode-json" type="button" class="px-4 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg text-slate-500 hover:text-slate-800 cursor-pointer">
+                    Raw JSON Editor
+                </button>
+            </div>
+
+            <button id="btn-add-word-row" type="button" class="px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl border border-slate-200 cursor-pointer">
+                + Add Word Row
+            </button>
+        </div>
+
+        <div id="editor-error" class="hidden mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700"></div>
+
+        <!-- Word-by-Word Editor Table -->
+        <div id="editor-words-panel" class="border border-slate-200 rounded-xl overflow-hidden max-h-[520px] overflow-y-auto">
+            <table class="w-full text-left border-collapse text-sm">
+                <thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider sticky top-0 z-10">
+                    <tr>
+                        <th class="px-4 py-3 border-b border-slate-200 w-14">#</th>
+                        <th class="px-4 py-3 border-b border-slate-200">Word</th>
+                        <th class="px-4 py-3 border-b border-slate-200 w-32">Start (s)</th>
+                        <th class="px-4 py-3 border-b border-slate-200 w-32">End (s)</th>
+                        <th class="px-4 py-3 border-b border-slate-200 w-24 text-center">Remove</th>
+                    </tr>
+                </thead>
+                <tbody id="editor-words-tbody" class="divide-y divide-slate-100 bg-white">
+                    <tr>
+                        <td colspan="5" class="p-8 text-center text-slate-400">Select a video above to load its transcript words.</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Raw JSON Editor Panel -->
+        <div id="editor-json-panel" class="hidden">
+            <textarea
+                id="editor-json-textarea"
+                rows="20"
+                spellcheck="false"
+                class="w-full font-mono text-xs leading-relaxed p-4 border border-slate-300 rounded-xl bg-slate-900 text-emerald-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                placeholder='{"file_name": "...", "words": [...]}'
+            ></textarea>
+        </div>
+    </div>
+</section>
