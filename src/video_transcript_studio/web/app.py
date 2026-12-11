@@ -1,38 +1,44 @@
 import os
+from pathlib import Path
 import sys
-from flask import Flask, render_template, request, jsonify
+from flask import Flask, jsonify, render_template, request
 from werkzeug.utils import secure_filename
-import database
-from transcribe_service import transcription_service
 
-# Support both normal execution and PyInstaller bundled paths
+from video_transcript_studio.db import database
+from video_transcript_studio.services.transcribe_service import transcription_service
+
+# Support both normal execution from project root and PyInstaller frozen binaries
 if getattr(sys, "frozen", False):
-    BASE_DIR = sys._MEIPASS
-    DATA_DIR = os.path.dirname(sys.executable)
+    ASSET_ROOT = Path(sys._MEIPASS)
+    DATA_ROOT = Path(sys.executable).resolve().parent
 else:
-    BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-    DATA_DIR = BASE_DIR
+    # src/video_transcript_studio/web/app.py -> parents[3] is the project root
+    ASSET_ROOT = Path(__file__).resolve().parents[3]
+    DATA_ROOT = ASSET_ROOT
 
-# Ensure SQLite and uploaded media live in a persistent directory
-database.DB_PATH = os.path.join(DATA_DIR, "videos.db")
+TEMPLATE_DIR = ASSET_ROOT / "templates"
+STATIC_DIR = ASSET_ROOT / "static"
+MEDIA_FOLDER = DATA_ROOT / "static" / "media"
 
-MEDIA_FOLDER = os.path.join(DATA_DIR, "static", "media")
+# Point SQLite database to persistent project/data directory
+database.DB_PATH = str(DATA_ROOT / "videos.db")
 os.makedirs(MEDIA_FOLDER, exist_ok=True)
 
 app = Flask(
     __name__,
-    template_folder=os.path.join(BASE_DIR, "templates"),
-    static_folder=os.path.join(BASE_DIR, "static"),
+    template_folder=str(TEMPLATE_DIR),
+    static_folder=str(STATIC_DIR),
 )
 
 ALLOWED_EXTENSIONS = {"mp4", "mp3", "wav", "m4a", "webm"}
 
 
 def allowed_file(filename: str) -> bool:
+    """Checks whether an uploaded filename has an allowed media extension."""
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
 
 
-# Initialize SQLite database on startup
+# Ensure SQLite tables exist before handling requests
 database.init_db()
 
 
@@ -45,8 +51,7 @@ def index():
 @app.route("/api/videos", methods=["GET"])
 def list_videos():
     """Returns all video metadata items from SQLite."""
-    videos = database.get_all_videos()
-    return jsonify(videos)
+    return jsonify(database.get_all_videos())
 
 
 @app.route("/api/videos/<int:video_id>", methods=["GET"])
@@ -131,5 +136,8 @@ def upload_and_transcribe():
         return jsonify({"error": str(e)}), 500
 
 
-if __name__ == "__main__":
+def main():
     app.run(host="127.0.0.1", port=5000, debug=True)
+
+if __name__ == "__main__":
+    main()
