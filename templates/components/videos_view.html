@@ -1,41 +1,75 @@
 <!-- ==================== COMPONENT: VIDEO LIST VIEW ==================== -->
 <section id="view-videos" class="hidden">
-    <div class="bg-white rounded-2xl shadow-lg border border-slate-200/90 overflow-hidden">
-        <div class="p-6 border-b border-slate-100">
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+    <div class="bg-white rounded-2xl shadow-lg border border-slate-200/90 overflow-visible">
+        <div class="px-6 py-4 border-b border-slate-100">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
                 <div>
                     <h2 class="text-xl font-bold text-slate-900">Available Videos</h2>
                     <p class="text-xs text-slate-500 mt-0.5">Click any video row to open the interactive transcript player.</p>
                 </div>
+                <button
+                    id="btn-reset-filters"
+                    type="button"
+                    class="self-start sm:self-auto text-xs font-semibold text-slate-500 hover:text-blue-600 px-2.5 py-1 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+                >
+                    Reset filters
+                </button>
             </div>
 
-            <div class="flex flex-col gap-4 bg-slate-50/90 p-4 rounded-xl border border-slate-200/80">
-                <div>
-                    <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
-                        Search by Video Name
+            <!-- Compact 1-row multi-select filter bar on desktop -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 bg-slate-50/90 p-3 rounded-xl border border-slate-200/80 items-end">
+                <div class="md:col-span-6">
+                    <label for="search-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                        Search Video
                     </label>
                     <input
                         id="search-input"
                         type="text"
-                        placeholder="Type to search..."
-                        class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 transition-shadow"
+                        placeholder="Search by title..."
+                        class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
                 </div>
 
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                            Filter by Category
-                        </label>
-                        <div id="category-filters" class="flex flex-wrap gap-2"></div>
-                    </div>
+                <!-- Multi-select Category Dropdown -->
+                <div class="md:col-span-3 relative" id="category-dropdown-wrapper">
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                        Category
+                    </label>
+                    <button
+                        id="category-dropdown-btn"
+                        type="button"
+                        class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-sm text-slate-700 bg-white flex items-center justify-between gap-2 hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                    >
+                        <span id="category-dropdown-label" class="truncate">All Categories</span>
+                        <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </button>
+                    <div
+                        id="category-dropdown-menu"
+                        class="hidden absolute left-0 right-0 mt-1.5 max-h-60 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-xl z-40 p-1.5 space-y-0.5"
+                    ></div>
+                </div>
 
-                    <div>
-                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                            Filter by Study State
-                        </label>
-                        <div id="state-filters" class="flex flex-wrap gap-2"></div>
-                    </div>
+                <!-- Multi-select Study State Dropdown -->
+                <div class="md:col-span-3 relative" id="state-dropdown-wrapper">
+                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                        Study State
+                    </label>
+                    <button
+                        id="state-dropdown-btn"
+                        type="button"
+                        class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-sm text-slate-700 bg-white flex items-center justify-between gap-2 hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                    >
+                        <span id="state-dropdown-label" class="truncate">All States</span>
+                        <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </button>
+                    <div
+                        id="state-dropdown-menu"
+                        class="hidden absolute left-0 right-0 mt-1.5 max-h-60 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-xl z-40 p-1.5 space-y-0.5"
+                    ></div>
                 </div>
             </div>
         </div>
@@ -44,22 +78,22 @@
             <table class="w-full text-left border-collapse">
                 <thead>
                     <tr class="bg-slate-50/80 text-slate-500 text-xs uppercase tracking-wider">
-                        <th class="px-6 py-4 font-bold border-b border-slate-200">Video Name</th>
-                        <th class="px-6 py-4 font-bold border-b border-slate-200">Category</th>
-                        <th class="px-6 py-4 font-bold border-b border-slate-200">State</th>
+                        <th class="px-6 py-3.5 font-bold border-b border-slate-200">Video Name</th>
+                        <th class="px-6 py-3.5 font-bold border-b border-slate-200">Category</th>
+                        <th class="px-6 py-3.5 font-bold border-b border-slate-200">State</th>
                     </tr>
                 </thead>
                 <tbody id="video-table-body" class="divide-y divide-slate-100 text-slate-700"></tbody>
             </table>
         </div>
 
-        <div class="p-4 border-t border-slate-100 bg-slate-50/70 flex items-center justify-between text-sm">
+        <div class="px-6 py-3.5 border-t border-slate-100 bg-slate-50/70 flex items-center justify-between text-sm rounded-b-2xl">
             <span id="pagination-info" class="text-slate-600 font-medium">Showing page 1 of 1</span>
             <div class="flex gap-2">
-                <button id="btn-prev-page" class="px-4 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold uppercase tracking-wider text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors">
+                <button id="btn-prev-page" class="px-4 py-1.5 bg-white border border-slate-300 rounded-xl text-xs font-bold uppercase tracking-wider text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors">
                     Previous
                 </button>
-                <button id="btn-next-page" class="px-4 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold uppercase tracking-wider text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors">
+                <button id="btn-next-page" class="px-4 py-1.5 bg-white border border-slate-300 rounded-xl text-xs font-bold uppercase tracking-wider text-slate-700 hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors">
                     Next
                 </button>
             </div>

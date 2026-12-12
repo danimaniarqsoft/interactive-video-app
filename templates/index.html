@@ -63,7 +63,7 @@
             videos: [],
             currentVideo: null,
             currentPage: 1,
-            itemsPerPage: 5,
+            itemsPerPage: 15, // Adjustable: number of video rows per page
             searchQuery: '',
             selectedCategories: [],
             selectedStates: [],
@@ -96,7 +96,7 @@
                 : 'flex-grow mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full max-w-7xl transition-all duration-300';
 
             if (viewName === 'videos') {
-                renderFilters();
+                renderMultiSelectFilters();
                 renderVideoTable();
             } else if (viewName === 'editor') {
                 populateEditorSelector();
@@ -114,7 +114,7 @@
             if (countEl) {
                 countEl.textContent = `${state.videos.length} ${state.videos.length === 1 ? 'Video' : 'Videos'} in DB`;
             }
-            renderFilters();
+            renderMultiSelectFilters();
             renderVideoTable();
             populateEditorSelector();
         }
@@ -129,45 +129,106 @@
             }
         }
 
-        // --- VIDEO LIST & FILTERING ---
-        function renderFilters() {
-            const categories = [...new Set(state.videos.map(v => v.category))].filter(Boolean);
-            const catContainer = document.getElementById('category-filters');
-            catContainer.innerHTML = categories.map(cat => {
-                const active = state.selectedCategories.includes(cat);
-                return `<button type="button" onclick="toggleCategory('${escapeHtml(cat)}')" class="px-3 py-1 rounded-full text-xs font-semibold cursor-pointer transition-colors ${active ? 'bg-blue-600 text-white' : 'bg-white text-slate-600 border border-slate-300 hover:bg-slate-100'}">${escapeHtml(cat)}</button>`;
-            }).join('');
-
-            const stateContainer = document.getElementById('state-filters');
-            stateContainer.innerHTML = ALL_STATES.map(st => {
-                const active = state.selectedStates.includes(st);
-                return `<button type="button" onclick="toggleState('${st}')" class="px-3 py-1 rounded-full text-xs font-semibold cursor-pointer transition-colors ${active ? 'bg-slate-800 text-white' : 'bg-white text-slate-600 border border-slate-300 hover:bg-slate-100'}">${st}</button>`;
-            }).join('');
+        // --- VIDEO LIST & MULTI-SELECT FILTERING ---
+        function formatDropdownSummary(selectedItems, defaultLabel) {
+            if (!selectedItems || selectedItems.length === 0) return defaultLabel;
+            if (selectedItems.length === 1) return selectedItems[0];
+            return `${selectedItems.length} selected`;
         }
 
-        function toggleCategory(cat) {
+        function renderMultiSelectFilters() {
+            const categories = [...new Set(
+                state.videos.map(v => (v.category || '').trim()).filter(Boolean)
+            )].sort((a, b) => a.localeCompare(b));
+
+            // Keep only valid categories in case database entries changed
+            state.selectedCategories = state.selectedCategories.filter(c => categories.includes(c));
+
+            const catMenu = document.getElementById('category-dropdown-menu');
+            const catLabel = document.getElementById('category-dropdown-label');
+            if (catMenu && catLabel) {
+                catLabel.textContent = formatDropdownSummary(state.selectedCategories, 'All Categories');
+                catMenu.innerHTML = categories.length === 0
+                    ? `<div class="px-3 py-2 text-xs text-slate-400">No categories</div>`
+                    : categories.map(cat => {
+                        const checked = state.selectedCategories.includes(cat);
+                        return `
+                            <label class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 cursor-pointer text-sm text-slate-700 select-none">
+                                <input
+                                    type="checkbox"
+                                    value="${escapeAttr(cat)}"
+                                    ${checked ? 'checked' : ''}
+                                    onchange="toggleCategoryFilter('${escapeAttr(cat)}')"
+                                    class="rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                                />
+                                <span class="truncate">${escapeHtml(cat)}</span>
+                            </label>
+                        `;
+                    }).join('');
+            }
+
+            const stateMenu = document.getElementById('state-dropdown-menu');
+            const stateLabel = document.getElementById('state-dropdown-label');
+            if (stateMenu && stateLabel) {
+                stateLabel.textContent = formatDropdownSummary(state.selectedStates, 'All States');
+                stateMenu.innerHTML = ALL_STATES.map(st => {
+                    const checked = state.selectedStates.includes(st);
+                    return `
+                        <label class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 cursor-pointer text-sm text-slate-700 select-none">
+                            <input
+                                type="checkbox"
+                                value="${escapeAttr(st)}"
+                                ${checked ? 'checked' : ''}
+                                onchange="toggleStateFilter('${escapeAttr(st)}')"
+                                class="rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                            />
+                            <span class="truncate">${escapeHtml(st)}</span>
+                        </label>
+                    `;
+                }).join('');
+            }
+        }
+
+        function toggleCategoryFilter(cat) {
             state.selectedCategories = state.selectedCategories.includes(cat)
                 ? state.selectedCategories.filter(c => c !== cat)
                 : [...state.selectedCategories, cat];
             state.currentPage = 1;
-            renderFilters();
+            renderMultiSelectFilters();
             renderVideoTable();
         }
 
-        function toggleState(st) {
+        function toggleStateFilter(st) {
             state.selectedStates = state.selectedStates.includes(st)
                 ? state.selectedStates.filter(s => s !== st)
                 : [...state.selectedStates, st];
             state.currentPage = 1;
-            renderFilters();
+            renderMultiSelectFilters();
+            renderVideoTable();
+        }
+
+        function resetFilters() {
+            state.searchQuery = '';
+            state.selectedCategories = [];
+            state.selectedStates = [];
+            state.currentPage = 1;
+
+            const searchInput = document.getElementById('search-input');
+            if (searchInput) searchInput.value = '';
+
+            renderMultiSelectFilters();
             renderVideoTable();
         }
 
         function getFilteredVideos() {
             return state.videos.filter(v => {
-                const matchesName = v.title.toLowerCase().includes(state.searchQuery.toLowerCase());
-                const matchesCat = state.selectedCategories.length === 0 || state.selectedCategories.includes(v.category);
-                const matchesSt = state.selectedStates.length === 0 || state.selectedStates.includes(v.state || 'New');
+                const title = (v.title || '').toLowerCase();
+                const category = (v.category || '').trim();
+                const videoState = (v.state || 'New').trim();
+
+                const matchesName = !state.searchQuery || title.includes(state.searchQuery.toLowerCase());
+                const matchesCat = state.selectedCategories.length === 0 || state.selectedCategories.includes(category);
+                const matchesSt = state.selectedStates.length === 0 || state.selectedStates.includes(videoState);
                 return matchesName && matchesCat && matchesSt;
             });
         }
@@ -181,6 +242,8 @@
             const pageItems = filtered.slice(start, start + state.itemsPerPage);
 
             const tbody = document.getElementById('video-table-body');
+            if (!tbody) return;
+
             if (pageItems.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="3" class="p-8 text-center text-slate-500">No videos match your current filters.</td></tr>`;
             } else {
@@ -397,6 +460,33 @@
             state.currentPage = 1;
             renderVideoTable();
         });
+
+        // Multi-select dropdown toggle listeners
+        document.getElementById('category-dropdown-btn')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            document.getElementById('state-dropdown-menu')?.classList.add('hidden');
+            document.getElementById('category-dropdown-menu')?.classList.toggle('hidden');
+        });
+
+        document.getElementById('state-dropdown-btn')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            document.getElementById('category-dropdown-menu')?.classList.add('hidden');
+            document.getElementById('state-dropdown-menu')?.classList.toggle('hidden');
+        });
+
+        // Close open filter dropdowns when clicking outside
+        document.addEventListener('click', (e) => {
+            const catWrapper = document.getElementById('category-dropdown-wrapper');
+            const stateWrapper = document.getElementById('state-dropdown-wrapper');
+            if (catWrapper && !catWrapper.contains(e.target)) {
+                document.getElementById('category-dropdown-menu')?.classList.add('hidden');
+            }
+            if (stateWrapper && !stateWrapper.contains(e.target)) {
+                document.getElementById('state-dropdown-menu')?.classList.add('hidden');
+            }
+        });
+
+        document.getElementById('btn-reset-filters')?.addEventListener('click', resetFilters);
 
         document.getElementById('btn-prev-page').addEventListener('click', () => {
             if (state.currentPage > 1) { state.currentPage--; renderVideoTable(); }
