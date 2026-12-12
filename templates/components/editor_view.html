@@ -93,3 +93,221 @@
         </div>
     </div>
 </section>
+
+<script>
+(() => {
+    let editorVideoId = null;
+    let editorTranscript = null;
+    let editorMode = 'words'; // 'words' | 'json'
+
+    function showEditorError(msg) {
+        const el = document.getElementById('editor-error');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+    }
+
+    function hideEditorError() {
+        document.getElementById('editor-error').classList.add('hidden');
+    }
+
+    function populateEditorSelector() {
+        const select = document.getElementById('editor-video-select');
+        if (!select) return;
+        const videos = StudioApp.state.videos || [];
+        const currentVal = editorVideoId ? String(editorVideoId) : '';
+        select.innerHTML = `<option value="">-- Choose a video --</option>` + videos.map(v =>
+            `<option value="${v.id}">${StudioApp.escapeHtml(v.title)}</option>`
+        ).join('');
+        select.value = currentVal;
+    }
+
+    function renderEditorWords() {
+        const tbody = document.getElementById('editor-words-tbody');
+        const words = (editorTranscript && editorTranscript.words) || [];
+
+        if (words.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-slate-400">No words in transcript. Click "+ Add Word Row" to add entries.</td></tr>`;
+            return;
+        }
+
+        tbody.innerHTML = words.map((w, idx) => `
+            <tr data-row-idx="${idx}" class="hover:bg-slate-50/70">
+                <td class="px-4 py-2 text-xs font-mono text-slate-400">${idx + 1}</td>
+                <td class="px-4 py-2">
+                    <input type="text" data-field="word" value="${StudioApp.escapeAttr(w.word ?? '')}" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-sm" />
+                </td>
+                <td class="px-4 py-2">
+                    <input type="number" step="0.01" data-field="start" value="${w.start ?? 0}" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-sm font-mono" />
+                </td>
+                <td class="px-4 py-2">
+                    <input type="number" step="0.01" data-field="end" value="${w.end ?? 0}" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-sm font-mono" />
+                </td>
+                <td class="px-4 py-2 text-center">
+                    <button type="button" data-action="remove-row" class="px-2.5 py-1 text-xs font-bold text-red-600 hover:bg-red-50 rounded-lg cursor-pointer">
+                        ✕
+                    </button>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    async function loadVideoIntoEditor(videoId) {
+        hideEditorError();
+        if (!videoId) {
+            editorVideoId = null;
+            editorTranscript = null;
+            document.getElementById('editor-title-input').value = '';
+            document.getElementById('editor-category-input').value = '';
+            document.getElementById('editor-words-tbody').innerHTML = `<tr><td colspan="5" class="p-8 text-center text-slate-400">Select a video above to load its transcript words.</td></tr>`;
+            document.getElementById('editor-json-textarea').value = '';
+            return;
+        }
+
+        const res = await fetch(`/api/videos/${videoId}`);
+        if (!res.ok) return;
+        const video = await res.json();
+
+        editorVideoId = video.id;
+        editorTranscript = structuredClone(video.transcript || { words: [] });
+        if (!Array.isArray(editorTranscript.words)) {
+            editorTranscript.words = [];
+        }
+
+        document.getElementById('editor-video-select').value = String(video.id);
+        document.getElementById('editor-title-input').value = video.title || '';
+        document.getElementById('editor-category-input').value = video.category || '';
+
+        renderEditorWords();
+        document.getElementById('editor-json-textarea').value = JSON.stringify(editorTranscript, null, 2);
+    }
+
+    function setEditorMode(mode) {
+        hideEditorError();
+        if (editorMode === 'json' && mode === 'words') {
+            try {
+                const parsed = JSON.parse(document.getElementById('editor-json-textarea').value);
+                if (!Array.isArray(parsed.words)) throw new Error("JSON must include a 'words' array.");
+                editorTranscript = parsed;
+                renderEditorWords();
+            } catch (err) {
+                showEditorError("Invalid JSON: " + err.message);
+                return;
+            }
+        } else if (editorMode === 'words' && mode === 'json') {
+            document.getElementById('editor-json-textarea').value = JSON.stringify(editorTranscript, null, 2);
+        }
+
+        editorMode = mode;
+        document.getElementById('editor-words-panel').classList.toggle('hidden', mode !== 'words');
+        document.getElementById('editor-json-panel').classList.toggle('hidden', mode !== 'json');
+        document.getElementById('btn-add-word-row').classList.toggle('hidden', mode !== 'words');
+
+        document.getElementById('editor-mode-words').className = mode === 'words'
+            ? 'px-4 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg bg-white text-slate-900 shadow-2xs cursor-pointer'
+            : 'px-4 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg text-slate-500 hover:text-slate-800 cursor-pointer';
+
+        document.getElementById('editor-mode-json').className = mode === 'json'
+            ? 'px-4 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg bg-white text-slate-900 shadow-2xs cursor-pointer'
+            : 'px-4 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg text-slate-500 hover:text-slate-800 cursor-pointer';
+    }
+
+    // Delegate input updates and row removals inside the word table
+    const wordsTbody = document.getElementById('editor-words-tbody');
+    wordsTbody?.addEventListener('change', (e) => {
+        const input = e.target.closest('input[data-field]');
+        const row = e.target.closest('tr[data-row-idx]');
+        if (!input || !row || !editorTranscript) return;
+
+        const idx = parseInt(row.dataset.rowIdx, 10);
+        const field = input.dataset.field;
+        if (!editorTranscript.words[idx]) return;
+
+        editorTranscript.words[idx][field] = field === 'word'
+            ? input.value
+            : (parseFloat(input.value) || 0);
+        document.getElementById('editor-json-textarea').value = JSON.stringify(editorTranscript, null, 2);
+    });
+
+    wordsTbody?.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action="remove-row"]');
+        const row = e.target.closest('tr[data-row-idx]');
+        if (!btn || !row || !editorTranscript) return;
+
+        const idx = parseInt(row.dataset.rowIdx, 10);
+        editorTranscript.words.splice(idx, 1);
+        renderEditorWords();
+        document.getElementById('editor-json-textarea').value = JSON.stringify(editorTranscript, null, 2);
+    });
+
+    document.getElementById('editor-video-select')?.addEventListener('change', (e) => {
+        loadVideoIntoEditor(e.target.value ? parseInt(e.target.value, 10) : null);
+    });
+
+    document.getElementById('editor-mode-words')?.addEventListener('click', () => setEditorMode('words'));
+    document.getElementById('editor-mode-json')?.addEventListener('click', () => setEditorMode('json'));
+
+    document.getElementById('btn-add-word-row')?.addEventListener('click', () => {
+        if (!editorTranscript) return;
+        editorTranscript.words.push({ word: '', start: 0, end: 0, probability: 1.0 });
+        renderEditorWords();
+        document.getElementById('editor-json-textarea').value = JSON.stringify(editorTranscript, null, 2);
+    });
+
+    document.getElementById('btn-save-editor')?.addEventListener('click', async () => {
+        hideEditorError();
+        if (!editorVideoId) {
+            showEditorError("Please select a video first.");
+            return;
+        }
+
+        let payloadTranscript = editorTranscript;
+        if (editorMode === 'json') {
+            try {
+                payloadTranscript = JSON.parse(document.getElementById('editor-json-textarea').value);
+            } catch (err) {
+                showEditorError("Invalid JSON: " + err.message);
+                return;
+            }
+        }
+
+        const title = document.getElementById('editor-title-input').value.trim();
+        const category = document.getElementById('editor-category-input').value.trim() || 'General';
+
+        const res = await fetch(`/api/videos/${editorVideoId}/transcript`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title, category, transcript: payloadTranscript })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+            showEditorError(data.error || "Failed to save transcript.");
+            return;
+        }
+
+        editorTranscript = structuredClone(data.transcript);
+        await StudioApp.loadVideos();
+
+        const badge = document.getElementById('editor-save-badge');
+        badge.classList.remove('hidden');
+        setTimeout(() => badge.classList.add('hidden'), 2500);
+    });
+
+    window.addEventListener('app:videos-loaded', populateEditorSelector);
+
+    window.addEventListener('app:view-changed', (e) => {
+        if (e.detail.viewName === 'editor') {
+            populateEditorSelector();
+            const videos = StudioApp.state.videos || [];
+            if (!editorVideoId && videos.length > 0) {
+                loadVideoIntoEditor(videos[0].id);
+            }
+        }
+    });
+
+    window.addEventListener('app:open-editor', async (e) => {
+        await loadVideoIntoEditor(e.detail.videoId);
+        StudioApp.navigateTo('editor');
+    });
+})();
+</script>

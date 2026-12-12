@@ -21,7 +21,7 @@
     <!-- HEADER -->
     <header class="bg-white/95 backdrop-blur-xs border-b border-slate-200 sticky top-0 z-30 shadow-2xs">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
-            <div onclick="navigateTo('home')" class="flex items-center gap-3 cursor-pointer">
+            <div onclick="StudioApp.navigateTo('home')" class="flex items-center gap-3 cursor-pointer">
                 <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white flex items-center justify-center font-bold shadow-sm">
                     VT
                 </div>
@@ -29,21 +29,79 @@
             </div>
 
             <nav class="flex items-center gap-2 sm:gap-3">
-                <button onclick="navigateTo('home')" class="px-3 py-2 text-xs font-bold uppercase tracking-wider text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl cursor-pointer transition-colors">
+                <button onclick="StudioApp.navigateTo('home')" class="px-3 py-2 text-xs font-bold uppercase tracking-wider text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl cursor-pointer transition-colors">
                     Home
                 </button>
-                <button onclick="navigateTo('videos')" class="px-3 py-2 text-xs font-bold uppercase tracking-wider text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl cursor-pointer transition-colors">
+                <button onclick="StudioApp.navigateTo('videos')" class="px-3 py-2 text-xs font-bold uppercase tracking-wider text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl cursor-pointer transition-colors">
                     Videos
                 </button>
-                <button onclick="navigateTo('editor')" class="px-3 py-2 text-xs font-bold uppercase tracking-wider text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl cursor-pointer transition-colors">
+                <button onclick="StudioApp.navigateTo('editor')" class="px-3 py-2 text-xs font-bold uppercase tracking-wider text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl cursor-pointer transition-colors">
                     Editor
                 </button>
-                <button onclick="toggleUploadModal(true)" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow-2xs cursor-pointer transition-colors">
+                <button onclick="StudioApp.emit('app:toggle-upload', { show: true })" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow-2xs cursor-pointer transition-colors">
                     + Upload
                 </button>
             </nav>
         </div>
     </header>
+
+    <!-- SHARED EVENT BUS & APP SHELL (Loaded before components) -->
+    <script>
+        window.StudioApp = {
+            ALL_STATES: ['New', 'Learning', 'Needs Review', 'Understood', 'Mastered'],
+            state: {
+                currentView: 'home',
+                videos: [],
+                isFullWidth: true
+            },
+            emit(eventName, detail = {}) {
+                window.dispatchEvent(new CustomEvent(eventName, { detail }));
+            },
+            navigateTo(viewName) {
+                this.state.currentView = viewName;
+
+                ['home', 'videos', 'player', 'editor'].forEach((name) => {
+                    const section = document.getElementById(`view-${name}`);
+                    if (section) section.classList.toggle('hidden', name !== viewName);
+                });
+
+                const main = document.getElementById('main-container');
+                const useWide = viewName === 'player' && this.state.isFullWidth;
+                if (main) {
+                    main.className = useWide
+                        ? 'flex-grow mx-auto px-4 sm:px-6 lg:px-12 py-8 w-full max-w-full transition-all duration-300'
+                        : 'flex-grow mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full max-w-7xl transition-all duration-300';
+                }
+
+                this.emit('app:view-changed', { viewName });
+            },
+            async loadVideos() {
+                const res = await fetch('/api/videos');
+                if (!res.ok) return;
+                this.state.videos = await res.json();
+                this.emit('app:videos-loaded', { videos: this.state.videos });
+            },
+            getStateBadgeColor(st) {
+                switch ((st || 'new').toLowerCase()) {
+                    case 'learning': return 'bg-indigo-50 text-indigo-700';
+                    case 'needs review': return 'bg-amber-50 text-amber-700';
+                    case 'understood': return 'bg-emerald-50 text-emerald-700';
+                    case 'mastered': return 'bg-purple-50 text-purple-700';
+                    default: return 'bg-slate-100 text-slate-600';
+                }
+            },
+            escapeHtml(str) {
+                return String(str ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
+            },
+            escapeAttr(str) {
+                return this.escapeHtml(str).replace(/'/g, '&#39;');
+            }
+        };
+    </script>
 
     <!-- MAIN CONTENT -->
     <main id="main-container" class="flex-grow mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full max-w-7xl transition-all duration-300">
@@ -56,624 +114,9 @@
     {% include 'components/upload_modal.html' %}
 
     <script>
-        const ALL_STATES = ['New', 'Learning', 'Needs Review', 'Understood', 'Mastered'];
-
-        const state = {
-            currentView: 'home', // 'home' | 'videos' | 'player' | 'editor'
-            videos: [],
-            currentVideo: null,
-            currentPage: 1,
-            itemsPerPage: 15, // Adjustable: number of video rows per page
-            searchQuery: '',
-            selectedCategories: [],
-            selectedStates: [],
-            isVideoVisible: true,
-            isFullWidth: true,
-            lastClickedTime: null,
-            editorVideoId: null,
-            editorTranscript: null,
-            editorMode: 'words' // 'words' | 'json'
-        };
-
-        // --- VIEW NAVIGATION ---
-        function navigateTo(viewName) {
-            if (viewName !== 'player') {
-                const videoEl = document.getElementById('html5-video');
-                if (videoEl) videoEl.pause();
-            }
-
-            state.currentView = viewName;
-
-            document.getElementById('view-home').classList.toggle('hidden', viewName !== 'home');
-            document.getElementById('view-videos').classList.toggle('hidden', viewName !== 'videos');
-            document.getElementById('view-player').classList.toggle('hidden', viewName !== 'player');
-            document.getElementById('view-editor').classList.toggle('hidden', viewName !== 'editor');
-
-            const main = document.getElementById('main-container');
-            const useWide = viewName === 'player' && state.isFullWidth;
-            main.className = useWide
-                ? 'flex-grow mx-auto px-4 sm:px-6 lg:px-12 py-8 w-full max-w-full transition-all duration-300'
-                : 'flex-grow mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full max-w-7xl transition-all duration-300';
-
-            if (viewName === 'videos') {
-                renderMultiSelectFilters();
-                renderVideoTable();
-            } else if (viewName === 'editor') {
-                populateEditorSelector();
-                if (!state.editorVideoId && state.videos.length > 0) {
-                    loadVideoIntoEditor(state.videos[0].id);
-                }
-            }
-        }
-
-        // --- DATA LOADING ---
-        async function loadVideos() {
-            const res = await fetch('/api/videos');
-            state.videos = await res.json();
-            const countEl = document.getElementById('home-video-count');
-            if (countEl) {
-                countEl.textContent = `${state.videos.length} ${state.videos.length === 1 ? 'Video' : 'Videos'} in DB`;
-            }
-            renderMultiSelectFilters();
-            renderVideoTable();
-            populateEditorSelector();
-        }
-
-        function getStateBadgeColor(st) {
-            switch ((st || 'new').toLowerCase()) {
-                case 'learning': return 'bg-indigo-50 text-indigo-700';
-                case 'needs review': return 'bg-amber-50 text-amber-700';
-                case 'understood': return 'bg-emerald-50 text-emerald-700';
-                case 'mastered': return 'bg-purple-50 text-purple-700';
-                default: return 'bg-slate-100 text-slate-600';
-            }
-        }
-
-        // --- VIDEO LIST & MULTI-SELECT FILTERING ---
-        function formatDropdownSummary(selectedItems, defaultLabel) {
-            if (!selectedItems || selectedItems.length === 0) return defaultLabel;
-            if (selectedItems.length === 1) return selectedItems[0];
-            return `${selectedItems.length} selected`;
-        }
-
-        function renderMultiSelectFilters() {
-            const categories = [...new Set(
-                state.videos.map(v => (v.category || '').trim()).filter(Boolean)
-            )].sort((a, b) => a.localeCompare(b));
-
-            // Keep only valid categories in case database entries changed
-            state.selectedCategories = state.selectedCategories.filter(c => categories.includes(c));
-
-            const catMenu = document.getElementById('category-dropdown-menu');
-            const catLabel = document.getElementById('category-dropdown-label');
-            if (catMenu && catLabel) {
-                catLabel.textContent = formatDropdownSummary(state.selectedCategories, 'All Categories');
-                catMenu.innerHTML = categories.length === 0
-                    ? `<div class="px-3 py-2 text-xs text-slate-400">No categories</div>`
-                    : categories.map(cat => {
-                        const checked = state.selectedCategories.includes(cat);
-                        return `
-                            <label class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 cursor-pointer text-sm text-slate-700 select-none">
-                                <input
-                                    type="checkbox"
-                                    value="${escapeAttr(cat)}"
-                                    ${checked ? 'checked' : ''}
-                                    onchange="toggleCategoryFilter('${escapeAttr(cat)}')"
-                                    class="rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
-                                />
-                                <span class="truncate">${escapeHtml(cat)}</span>
-                            </label>
-                        `;
-                    }).join('');
-            }
-
-            const stateMenu = document.getElementById('state-dropdown-menu');
-            const stateLabel = document.getElementById('state-dropdown-label');
-            if (stateMenu && stateLabel) {
-                stateLabel.textContent = formatDropdownSummary(state.selectedStates, 'All States');
-                stateMenu.innerHTML = ALL_STATES.map(st => {
-                    const checked = state.selectedStates.includes(st);
-                    return `
-                        <label class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 cursor-pointer text-sm text-slate-700 select-none">
-                            <input
-                                type="checkbox"
-                                value="${escapeAttr(st)}"
-                                ${checked ? 'checked' : ''}
-                                onchange="toggleStateFilter('${escapeAttr(st)}')"
-                                class="rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
-                            />
-                            <span class="truncate">${escapeHtml(st)}</span>
-                        </label>
-                    `;
-                }).join('');
-            }
-        }
-
-        function toggleCategoryFilter(cat) {
-            state.selectedCategories = state.selectedCategories.includes(cat)
-                ? state.selectedCategories.filter(c => c !== cat)
-                : [...state.selectedCategories, cat];
-            state.currentPage = 1;
-            renderMultiSelectFilters();
-            renderVideoTable();
-        }
-
-        function toggleStateFilter(st) {
-            state.selectedStates = state.selectedStates.includes(st)
-                ? state.selectedStates.filter(s => s !== st)
-                : [...state.selectedStates, st];
-            state.currentPage = 1;
-            renderMultiSelectFilters();
-            renderVideoTable();
-        }
-
-        function resetFilters() {
-            state.searchQuery = '';
-            state.selectedCategories = [];
-            state.selectedStates = [];
-            state.currentPage = 1;
-
-            const searchInput = document.getElementById('search-input');
-            if (searchInput) searchInput.value = '';
-
-            renderMultiSelectFilters();
-            renderVideoTable();
-        }
-
-        function getFilteredVideos() {
-            return state.videos.filter(v => {
-                const title = (v.title || '').toLowerCase();
-                const category = (v.category || '').trim();
-                const videoState = (v.state || 'New').trim();
-
-                const matchesName = !state.searchQuery || title.includes(state.searchQuery.toLowerCase());
-                const matchesCat = state.selectedCategories.length === 0 || state.selectedCategories.includes(category);
-                const matchesSt = state.selectedStates.length === 0 || state.selectedStates.includes(videoState);
-                return matchesName && matchesCat && matchesSt;
-            });
-        }
-
-        function renderVideoTable() {
-            const filtered = getFilteredVideos();
-            const totalPages = Math.ceil(filtered.length / state.itemsPerPage) || 1;
-            if (state.currentPage > totalPages) state.currentPage = totalPages;
-
-            const start = (state.currentPage - 1) * state.itemsPerPage;
-            const pageItems = filtered.slice(start, start + state.itemsPerPage);
-
-            const tbody = document.getElementById('video-table-body');
-            if (!tbody) return;
-
-            if (pageItems.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="3" class="p-8 text-center text-slate-500">No videos match your current filters.</td></tr>`;
-            } else {
-                tbody.innerHTML = pageItems.map(v => `
-                    <tr onclick="openPlayer(${v.id})" class="hover:bg-blue-50/40 cursor-pointer transition-colors">
-                        <td class="px-6 py-4 font-semibold text-slate-900">${escapeHtml(v.title)}</td>
-                        <td class="px-6 py-4"><span class="bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-semibold uppercase">${escapeHtml(v.category)}</span></td>
-                        <td class="px-6 py-4"><span class="px-3 py-1 rounded-full text-xs font-semibold uppercase ${getStateBadgeColor(v.state)}">${escapeHtml(v.state || 'New')}</span></td>
-                    </tr>
-                `).join('');
-            }
-
-            document.getElementById('pagination-info').textContent = `Showing page ${state.currentPage} of ${totalPages}`;
-            document.getElementById('btn-prev-page').disabled = state.currentPage === 1;
-            document.getElementById('btn-next-page').disabled = state.currentPage === totalPages;
-        }
-
-        // --- INTERACTIVE PLAYER ---
-        async function openPlayer(videoId) {
-            const res = await fetch(`/api/videos/${videoId}`);
-            if (!res.ok) return;
-            const video = await res.json();
-            state.currentVideo = video;
-            state.lastClickedTime = null;
-
-            navigateTo('player');
-
-            document.getElementById('player-title').textContent = video.title;
-            document.getElementById('player-category').textContent = video.category;
-            document.getElementById('player-state-select').value = video.state || 'New';
-
-            const videoEl = document.getElementById('html5-video');
-            videoEl.src = `/static/${video.media_path}`;
-
-            const idx = state.videos.findIndex(v => v.id === video.id);
-            document.getElementById('btn-prev-video').disabled = idx <= 0;
-            document.getElementById('btn-next-video').disabled = idx < 0 || idx >= state.videos.length - 1;
-
-            const words = (video.transcript && video.transcript.words) || [];
-            document.getElementById('transcript-content').innerHTML = words.map((w, i) => `
-                <span
-                    data-idx="${i}"
-                    data-start="${w.start}"
-                    data-end="${w.end}"
-                    onclick="handleWordClick(${w.start})"
-                    ondblclick="handleWordDoubleClick(${w.start})"
-                    class="word-token transition-all duration-150 cursor-pointer inline-block hover:bg-slate-100 rounded px-0.5"
-                >${escapeHtml(w.word)} </span>
-            `).join('');
-
-            document.getElementById('json-content').textContent = JSON.stringify(video.transcript, null, 2);
-        }
-
-        function handleWordClick(start) {
-            const videoEl = document.getElementById('html5-video');
-            const t = parseFloat(start);
-            state.lastClickedTime = t;
-            videoEl.currentTime = t;
-            videoEl.play();
-        }
-
-        function handleWordDoubleClick(start) {
-            const videoEl = document.getElementById('html5-video');
-            const t = parseFloat(start);
-            state.lastClickedTime = t;
-            videoEl.currentTime = t;
-            videoEl.pause();
-        }
-
-        document.getElementById('html5-video').addEventListener('timeupdate', (e) => {
-            const now = e.target.currentTime;
-            document.querySelectorAll('.word-token').forEach(span => {
-                const start = parseFloat(span.dataset.start);
-                const end = parseFloat(span.dataset.end);
-                span.classList.toggle('word-active', now >= start && now <= end);
-            });
+        document.addEventListener('DOMContentLoaded', () => {
+            StudioApp.loadVideos();
         });
-
-        window.addEventListener('keydown', (e) => {
-            if (e.key === 'Control' && state.lastClickedTime !== null && state.currentView === 'player') {
-                const videoEl = document.getElementById('html5-video');
-                videoEl.currentTime = state.lastClickedTime;
-                videoEl.play();
-            }
-        });
-
-        // --- TRANSCRIPT EDITOR ---
-        function populateEditorSelector() {
-            const select = document.getElementById('editor-video-select');
-            if (!select) return;
-            const currentVal = state.editorVideoId || '';
-            select.innerHTML = `<option value="">-- Choose a video --</option>` + state.videos.map(v =>
-                `<option value="${v.id}">${escapeHtml(v.title)}</option>`
-            ).join('');
-            select.value = currentVal;
-        }
-
-        async function loadVideoIntoEditor(videoId) {
-            hideEditorError();
-            if (!videoId) {
-                state.editorVideoId = null;
-                state.editorTranscript = null;
-                document.getElementById('editor-title-input').value = '';
-                document.getElementById('editor-category-input').value = '';
-                document.getElementById('editor-words-tbody').innerHTML = `<tr><td colspan="5" class="p-8 text-center text-slate-400">Select a video above to load its transcript words.</td></tr>`;
-                document.getElementById('editor-json-textarea').value = '';
-                return;
-            }
-
-            const res = await fetch(`/api/videos/${videoId}`);
-            if (!res.ok) return;
-            const video = await res.json();
-
-            state.editorVideoId = video.id;
-            state.editorTranscript = structuredClone(video.transcript || { words: [] });
-            if (!Array.isArray(state.editorTranscript.words)) {
-                state.editorTranscript.words = [];
-            }
-
-            document.getElementById('editor-video-select').value = String(video.id);
-            document.getElementById('editor-title-input').value = video.title || '';
-            document.getElementById('editor-category-input').value = video.category || '';
-
-            renderEditorWords();
-            document.getElementById('editor-json-textarea').value = JSON.stringify(state.editorTranscript, null, 2);
-        }
-
-        function renderEditorWords() {
-            const tbody = document.getElementById('editor-words-tbody');
-            const words = (state.editorTranscript && state.editorTranscript.words) || [];
-
-            if (words.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-slate-400">No words in transcript. Click "+ Add Word Row" to add entries.</td></tr>`;
-                return;
-            }
-
-            tbody.innerHTML = words.map((w, idx) => `
-                <tr class="hover:bg-slate-50/70">
-                    <td class="px-4 py-2 text-xs font-mono text-slate-400">${idx + 1}</td>
-                    <td class="px-4 py-2">
-                        <input type="text" value="${escapeAttr(w.word ?? '')}" onchange="updateWordField(${idx}, 'word', this.value)" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-sm" />
-                    </td>
-                    <td class="px-4 py-2">
-                        <input type="number" step="0.01" value="${w.start ?? 0}" onchange="updateWordField(${idx}, 'start', parseFloat(this.value) || 0)" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-sm font-mono" />
-                    </td>
-                    <td class="px-4 py-2">
-                        <input type="number" step="0.01" value="${w.end ?? 0}" onchange="updateWordField(${idx}, 'end', parseFloat(this.value) || 0)" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg text-sm font-mono" />
-                    </td>
-                    <td class="px-4 py-2 text-center">
-                        <button type="button" onclick="removeWordRow(${idx})" class="px-2.5 py-1 text-xs font-bold text-red-600 hover:bg-red-50 rounded-lg cursor-pointer">
-                            ✕
-                        </button>
-                    </td>
-                </tr>
-            `).join('');
-        }
-
-        function updateWordField(idx, field, value) {
-            if (!state.editorTranscript || !state.editorTranscript.words[idx]) return;
-            state.editorTranscript.words[idx][field] = value;
-            document.getElementById('editor-json-textarea').value = JSON.stringify(state.editorTranscript, null, 2);
-        }
-
-        function removeWordRow(idx) {
-            if (!state.editorTranscript) return;
-            state.editorTranscript.words.splice(idx, 1);
-            renderEditorWords();
-            document.getElementById('editor-json-textarea').value = JSON.stringify(state.editorTranscript, null, 2);
-        }
-
-        function setEditorMode(mode) {
-            hideEditorError();
-            if (state.editorMode === 'json' && mode === 'words') {
-                try {
-                    const parsed = JSON.parse(document.getElementById('editor-json-textarea').value);
-                    if (!Array.isArray(parsed.words)) throw new Error("JSON must include a 'words' array.");
-                    state.editorTranscript = parsed;
-                    renderEditorWords();
-                } catch (err) {
-                    showEditorError("Invalid JSON: " + err.message);
-                    return;
-                }
-            } else if (state.editorMode === 'words' && mode === 'json') {
-                document.getElementById('editor-json-textarea').value = JSON.stringify(state.editorTranscript, null, 2);
-            }
-
-            state.editorMode = mode;
-            document.getElementById('editor-words-panel').classList.toggle('hidden', mode !== 'words');
-            document.getElementById('editor-json-panel').classList.toggle('hidden', mode !== 'json');
-            document.getElementById('btn-add-word-row').classList.toggle('hidden', mode !== 'words');
-
-            document.getElementById('editor-mode-words').className = mode === 'words'
-                ? 'px-4 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg bg-white text-slate-900 shadow-2xs cursor-pointer'
-                : 'px-4 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg text-slate-500 hover:text-slate-800 cursor-pointer';
-
-            document.getElementById('editor-mode-json').className = mode === 'json'
-                ? 'px-4 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg bg-white text-slate-900 shadow-2xs cursor-pointer'
-                : 'px-4 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg text-slate-500 hover:text-slate-800 cursor-pointer';
-        }
-
-        function showEditorError(msg) {
-            const el = document.getElementById('editor-error');
-            el.textContent = msg;
-            el.classList.remove('hidden');
-        }
-
-        function hideEditorError() {
-            document.getElementById('editor-error').classList.add('hidden');
-        }
-
-        // --- EVENT LISTENERS ---
-        document.getElementById('search-input').addEventListener('input', (e) => {
-            state.searchQuery = e.target.value;
-            state.currentPage = 1;
-            renderVideoTable();
-        });
-
-        // Multi-select dropdown toggle listeners
-        document.getElementById('category-dropdown-btn')?.addEventListener('click', (e) => {
-            e.stopPropagation();
-            document.getElementById('state-dropdown-menu')?.classList.add('hidden');
-            document.getElementById('category-dropdown-menu')?.classList.toggle('hidden');
-        });
-
-        document.getElementById('state-dropdown-btn')?.addEventListener('click', (e) => {
-            e.stopPropagation();
-            document.getElementById('category-dropdown-menu')?.classList.add('hidden');
-            document.getElementById('state-dropdown-menu')?.classList.toggle('hidden');
-        });
-
-        // Close open filter dropdowns when clicking outside
-        document.addEventListener('click', (e) => {
-            const catWrapper = document.getElementById('category-dropdown-wrapper');
-            const stateWrapper = document.getElementById('state-dropdown-wrapper');
-            if (catWrapper && !catWrapper.contains(e.target)) {
-                document.getElementById('category-dropdown-menu')?.classList.add('hidden');
-            }
-            if (stateWrapper && !stateWrapper.contains(e.target)) {
-                document.getElementById('state-dropdown-menu')?.classList.add('hidden');
-            }
-        });
-
-        document.getElementById('btn-reset-filters')?.addEventListener('click', resetFilters);
-
-        document.getElementById('btn-prev-page').addEventListener('click', () => {
-            if (state.currentPage > 1) { state.currentPage--; renderVideoTable(); }
-        });
-
-        document.getElementById('btn-next-page').addEventListener('click', () => {
-            state.currentPage++; renderVideoTable();
-        });
-
-        document.getElementById('btn-prev-video').addEventListener('click', () => {
-            const idx = state.videos.findIndex(v => v.id === state.currentVideo.id);
-            if (idx > 0) openPlayer(state.videos[idx - 1].id);
-        });
-
-        document.getElementById('btn-next-video').addEventListener('click', () => {
-            const idx = state.videos.findIndex(v => v.id === state.currentVideo.id);
-            if (idx >= 0 && idx < state.videos.length - 1) openPlayer(state.videos[idx + 1].id);
-        });
-
-        document.getElementById('btn-edit-current-video').addEventListener('click', async () => {
-            if (!state.currentVideo) return;
-            await loadVideoIntoEditor(state.currentVideo.id);
-            navigateTo('editor');
-        });
-
-        document.getElementById('btn-toggle-video').addEventListener('click', (e) => {
-            state.isVideoVisible = !state.isVideoVisible;
-            const videoWrapper = document.getElementById('video-wrapper');
-            const transcriptWrapper = document.getElementById('transcript-wrapper');
-            const workspace = document.getElementById('player-workspace');
-
-            if (state.isVideoVisible) {
-                e.target.textContent = 'Hide Video';
-                workspace.style.gap = '2rem';
-                videoWrapper.className = 'w-full transition-all duration-500 ease-in-out sticky top-24 opacity-100 scale-100 max-h-[1000px]';
-                videoWrapper.style.flex = '7 1 0%';
-                transcriptWrapper.style.flex = '5 1 0%';
-            } else {
-                e.target.textContent = 'Show Video';
-                workspace.style.gap = '0rem';
-                videoWrapper.className = 'w-full transition-all duration-500 ease-in-out sticky top-24 opacity-0 scale-95 max-h-0 overflow-hidden pointer-events-none';
-                videoWrapper.style.flex = '0 0 0px';
-                transcriptWrapper.style.flex = '1 1 0%';
-            }
-        });
-
-        document.getElementById('btn-toggle-width').addEventListener('click', (e) => {
-            state.isFullWidth = !state.isFullWidth;
-            e.target.textContent = state.isFullWidth ? 'Standard View' : 'Full Width View';
-            navigateTo('player');
-        });
-
-        document.getElementById('player-state-select').addEventListener('change', async (e) => {
-            const newState = e.target.value;
-            const id = state.currentVideo.id;
-            await fetch(`/api/videos/${id}/state`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ state: newState })
-            });
-            state.currentVideo.state = newState;
-            const listItem = state.videos.find(v => v.id === id);
-            if (listItem) listItem.state = newState;
-        });
-
-        document.getElementById('tab-transcript').addEventListener('click', () => {
-            document.getElementById('transcript-content').classList.remove('hidden');
-            document.getElementById('json-content').classList.add('hidden');
-            document.getElementById('tab-transcript').className = 'flex-1 py-2 px-3 text-xs font-bold uppercase tracking-wider rounded-lg bg-white text-slate-900 shadow-2xs cursor-pointer';
-            document.getElementById('tab-json').className = 'flex-1 py-2 px-3 text-xs font-bold uppercase tracking-wider rounded-lg text-slate-500 hover:text-slate-800 cursor-pointer';
-        });
-
-        document.getElementById('tab-json').addEventListener('click', () => {
-            document.getElementById('transcript-content').classList.add('hidden');
-            document.getElementById('json-content').classList.remove('hidden');
-            document.getElementById('tab-json').className = 'flex-1 py-2 px-3 text-xs font-bold uppercase tracking-wider rounded-lg bg-white text-slate-900 shadow-2xs cursor-pointer';
-            document.getElementById('tab-transcript').className = 'flex-1 py-2 px-3 text-xs font-bold uppercase tracking-wider rounded-lg text-slate-500 hover:text-slate-800 cursor-pointer';
-        });
-
-        document.getElementById('editor-video-select').addEventListener('change', (e) => {
-            loadVideoIntoEditor(e.target.value ? parseInt(e.target.value, 10) : null);
-        });
-
-        document.getElementById('editor-mode-words').addEventListener('click', () => setEditorMode('words'));
-        document.getElementById('editor-mode-json').addEventListener('click', () => setEditorMode('json'));
-
-        document.getElementById('btn-add-word-row').addEventListener('click', () => {
-            if (!state.editorTranscript) return;
-            state.editorTranscript.words.push({ word: '', start: 0, end: 0, probability: 1.0 });
-            renderEditorWords();
-            document.getElementById('editor-json-textarea').value = JSON.stringify(state.editorTranscript, null, 2);
-        });
-
-        document.getElementById('btn-save-editor').addEventListener('click', async () => {
-            hideEditorError();
-            if (!state.editorVideoId) {
-                showEditorError("Please select a video first.");
-                return;
-            }
-
-            let payloadTranscript = state.editorTranscript;
-            if (state.editorMode === 'json') {
-                try {
-                    payloadTranscript = JSON.parse(document.getElementById('editor-json-textarea').value);
-                } catch (err) {
-                    showEditorError("Invalid JSON: " + err.message);
-                    return;
-                }
-            }
-
-            const title = document.getElementById('editor-title-input').value.trim();
-            const category = document.getElementById('editor-category-input').value.trim() || 'General';
-
-            const res = await fetch(`/api/videos/${state.editorVideoId}/transcript`, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ title, category, transcript: payloadTranscript })
-            });
-
-            const data = await res.json();
-            if (!res.ok) {
-                showEditorError(data.error || "Failed to save transcript.");
-                return;
-            }
-
-            state.editorTranscript = structuredClone(data.transcript);
-            await loadVideos();
-
-            const badge = document.getElementById('editor-save-badge');
-            badge.classList.remove('hidden');
-            setTimeout(() => badge.classList.add('hidden'), 2500);
-        });
-
-        // --- UPLOAD MODAL ---
-        function toggleUploadModal(show) {
-            document.getElementById('upload-modal').classList.toggle('hidden', !show);
-        }
-
-        document.getElementById('btn-close-upload').addEventListener('click', () => toggleUploadModal(false));
-        document.getElementById('btn-cancel-upload').addEventListener('click', () => toggleUploadModal(false));
-
-        document.getElementById('upload-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const fileInput = document.getElementById('upload-file');
-            if (!fileInput.files.length) return;
-
-            const formData = new FormData();
-            formData.append('file', fileInput.files[0]);
-            formData.append('title', document.getElementById('upload-title').value);
-            formData.append('category', document.getElementById('upload-category').value);
-
-            const statusBanner = document.getElementById('upload-status');
-            const submitBtn = document.getElementById('btn-submit-upload');
-            statusBanner.classList.remove('hidden');
-            submitBtn.disabled = true;
-
-            try {
-                const res = await fetch('/api/upload', { method: 'POST', body: formData });
-                const data = await res.json();
-                if (!res.ok) throw new Error(data.error || 'Upload failed');
-
-                await loadVideos();
-                toggleUploadModal(false);
-                document.getElementById('upload-form').reset();
-                openPlayer(data.id);
-            } catch (err) {
-                alert('Error: ' + err.message);
-            } finally {
-                statusBanner.classList.add('hidden');
-                submitBtn.disabled = false;
-            }
-        });
-
-        // --- HELPERS ---
-        function escapeHtml(str) {
-            return String(str ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;');
-        }
-
-        function escapeAttr(str) {
-            return escapeHtml(str).replace(/'/g, '&#39;');
-        }
-
-        loadVideos();
     </script>
 </body>
 </html>

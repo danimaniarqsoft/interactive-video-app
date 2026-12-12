@@ -43,3 +43,50 @@
         </form>
     </div>
 </div>
+
+<script>
+(() => {
+    function toggleUploadModal(show) {
+        document.getElementById('upload-modal')?.classList.toggle('hidden', !show);
+    }
+
+    window.addEventListener('app:toggle-upload', (e) => {
+        toggleUploadModal(Boolean(e.detail.show));
+    });
+
+    document.getElementById('btn-close-upload')?.addEventListener('click', () => toggleUploadModal(false));
+    document.getElementById('btn-cancel-upload')?.addEventListener('click', () => toggleUploadModal(false));
+
+    document.getElementById('upload-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const fileInput = document.getElementById('upload-file');
+        if (!fileInput || !fileInput.files.length) return;
+
+        const formData = new FormData();
+        formData.append('file', fileInput.files[0]);
+        formData.append('title', document.getElementById('upload-title').value);
+        formData.append('category', document.getElementById('upload-category').value);
+
+        const statusBanner = document.getElementById('upload-status');
+        const submitBtn = document.getElementById('btn-submit-upload');
+        statusBanner.classList.remove('hidden');
+        submitBtn.disabled = true;
+
+        try {
+            const res = await fetch('/api/upload', { method: 'POST', body: formData });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Upload failed');
+
+            await StudioApp.loadVideos();
+            toggleUploadModal(false);
+            document.getElementById('upload-form').reset();
+            StudioApp.emit('app:open-player', { videoId: data.id });
+        } catch (err) {
+            alert('Error: ' + err.message);
+        } finally {
+            statusBanner.classList.add('hidden');
+            submitBtn.disabled = false;
+        }
+    });
+})();
+</script>

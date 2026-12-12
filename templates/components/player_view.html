@@ -6,7 +6,6 @@
             <button
                 id="btn-back-to-videos"
                 type="button"
-                onclick="navigateTo('videos')"
                 class="mb-2 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-slate-600 hover:text-blue-700 bg-slate-100 hover:bg-blue-50 rounded-xl border border-slate-200 hover:border-blue-200 cursor-pointer transition-all"
             >
                 ← Back to Videos
@@ -86,3 +85,166 @@
         </div>
     </div>
 </section>
+
+<script>
+(() => {
+    let currentVideo = null;
+    let lastClickedTime = null;
+    let isVideoVisible = true;
+    const videoEl = document.getElementById('html5-video');
+
+    async function openPlayer(videoId) {
+        const res = await fetch(`/api/videos/${videoId}`);
+        if (!res.ok) return;
+        const video = await res.json();
+        currentVideo = video;
+        lastClickedTime = null;
+
+        StudioApp.navigateTo('player');
+
+        document.getElementById('player-title').textContent = video.title;
+        document.getElementById('player-category').textContent = video.category;
+        document.getElementById('player-state-select').value = video.state || 'New';
+        videoEl.src = `/static/${video.media_path}`;
+
+        const videos = StudioApp.state.videos || [];
+        const idx = videos.findIndex(v => v.id === video.id);
+        document.getElementById('btn-prev-video').disabled = idx <= 0;
+        document.getElementById('btn-next-video').disabled = idx < 0 || idx >= videos.length - 1;
+
+        const words = (video.transcript && video.transcript.words) || [];
+        document.getElementById('transcript-content').innerHTML = words.map((w, i) => `
+            <span
+                data-idx="${i}"
+                data-start="${w.start}"
+                data-end="${w.end}"
+                class="word-token transition-all duration-150 cursor-pointer inline-block hover:bg-slate-100 rounded px-0.5"
+            >${StudioApp.escapeHtml(w.word)} </span>
+        `).join('');
+
+        document.getElementById('json-content').textContent = JSON.stringify(video.transcript, null, 2);
+    }
+
+    document.getElementById('btn-back-to-videos')?.addEventListener('click', () => {
+        StudioApp.navigateTo('videos');
+    });
+
+    // Delegate single-click (seek + play) and double-click (seek + pause) on word tokens
+    const transcriptEl = document.getElementById('transcript-content');
+    transcriptEl?.addEventListener('click', (e) => {
+        const token = e.target.closest('.word-token');
+        if (!token) return;
+        const t = parseFloat(token.dataset.start);
+        lastClickedTime = t;
+        videoEl.currentTime = t;
+        videoEl.play();
+    });
+
+    transcriptEl?.addEventListener('dblclick', (e) => {
+        const token = e.target.closest('.word-token');
+        if (!token) return;
+        const t = parseFloat(token.dataset.start);
+        lastClickedTime = t;
+        videoEl.currentTime = t;
+        videoEl.pause();
+    });
+
+    videoEl?.addEventListener('timeupdate', (e) => {
+        const now = e.target.currentTime;
+        document.querySelectorAll('.word-token').forEach(span => {
+            const start = parseFloat(span.dataset.start);
+            const end = parseFloat(span.dataset.end);
+            span.classList.toggle('word-active', now >= start && now <= end);
+        });
+    });
+
+    window.addEventListener('keydown', (e) => {
+        if (e.key === 'Control' && lastClickedTime !== null && StudioApp.state.currentView === 'player') {
+            videoEl.currentTime = lastClickedTime;
+            videoEl.play();
+        }
+    });
+
+    document.getElementById('btn-prev-video')?.addEventListener('click', () => {
+        const videos = StudioApp.state.videos || [];
+        const idx = videos.findIndex(v => v.id === currentVideo?.id);
+        if (idx > 0) openPlayer(videos[idx - 1].id);
+    });
+
+    document.getElementById('btn-next-video')?.addEventListener('click', () => {
+        const videos = StudioApp.state.videos || [];
+        const idx = videos.findIndex(v => v.id === currentVideo?.id);
+        if (idx >= 0 && idx < videos.length - 1) openPlayer(videos[idx + 1].id);
+    });
+
+    document.getElementById('btn-edit-current-video')?.addEventListener('click', () => {
+        if (!currentVideo) return;
+        StudioApp.emit('app:open-editor', { videoId: currentVideo.id });
+    });
+
+    document.getElementById('btn-toggle-video')?.addEventListener('click', (e) => {
+        isVideoVisible = !isVideoVisible;
+        const videoWrapper = document.getElementById('video-wrapper');
+        const transcriptWrapper = document.getElementById('transcript-wrapper');
+        const workspace = document.getElementById('player-workspace');
+
+        if (isVideoVisible) {
+            e.target.textContent = 'Hide Video';
+            workspace.style.gap = '2rem';
+            videoWrapper.className = 'w-full transition-all duration-500 ease-in-out sticky top-24 opacity-100 scale-100 max-h-[1000px]';
+            videoWrapper.style.flex = '7 1 0%';
+            transcriptWrapper.style.flex = '5 1 0%';
+        } else {
+            e.target.textContent = 'Show Video';
+            workspace.style.gap = '0rem';
+            videoWrapper.className = 'w-full transition-all duration-500 ease-in-out sticky top-24 opacity-0 scale-95 max-h-0 overflow-hidden pointer-events-none';
+            videoWrapper.style.flex = '0 0 0px';
+            transcriptWrapper.style.flex = '1 1 0%';
+        }
+    });
+
+    document.getElementById('btn-toggle-width')?.addEventListener('click', (e) => {
+        StudioApp.state.isFullWidth = !StudioApp.state.isFullWidth;
+        e.target.textContent = StudioApp.state.isFullWidth ? 'Standard View' : 'Full Width View';
+        StudioApp.navigateTo('player');
+    });
+
+    document.getElementById('player-state-select')?.addEventListener('change', async (e) => {
+        if (!currentVideo) return;
+        const newState = e.target.value;
+        const id = currentVideo.id;
+        await fetch(`/api/videos/${id}/state`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ state: newState })
+        });
+        currentVideo.state = newState;
+        const listItem = (StudioApp.state.videos || []).find(v => v.id === id);
+        if (listItem) listItem.state = newState;
+    });
+
+    document.getElementById('tab-transcript')?.addEventListener('click', () => {
+        document.getElementById('transcript-content').classList.remove('hidden');
+        document.getElementById('json-content').classList.add('hidden');
+        document.getElementById('tab-transcript').className = 'flex-1 py-2 px-3 text-xs font-bold uppercase tracking-wider rounded-lg bg-white text-slate-900 shadow-2xs cursor-pointer';
+        document.getElementById('tab-json').className = 'flex-1 py-2 px-3 text-xs font-bold uppercase tracking-wider rounded-lg text-slate-500 hover:text-slate-800 cursor-pointer';
+    });
+
+    document.getElementById('tab-json')?.addEventListener('click', () => {
+        document.getElementById('transcript-content').classList.add('hidden');
+        document.getElementById('json-content').classList.remove('hidden');
+        document.getElementById('tab-json').className = 'flex-1 py-2 px-3 text-xs font-bold uppercase tracking-wider rounded-lg bg-white text-slate-900 shadow-2xs cursor-pointer';
+        document.getElementById('tab-transcript').className = 'flex-1 py-2 px-3 text-xs font-bold uppercase tracking-wider rounded-lg text-slate-500 hover:text-slate-800 cursor-pointer';
+    });
+
+    window.addEventListener('app:open-player', (e) => {
+        openPlayer(e.detail.videoId);
+    });
+
+    window.addEventListener('app:view-changed', (e) => {
+        if (e.detail.viewName !== 'player' && videoEl) {
+            videoEl.pause();
+        }
+    });
+})();
+</script>

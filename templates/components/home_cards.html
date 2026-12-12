@@ -19,7 +19,7 @@
     <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
         <!-- Card 1: Available Videos -->
         <div
-            onclick="navigateTo('videos')"
+            id="card-open-videos"
             class="group bg-white rounded-2xl p-6 border border-slate-200/90 shadow-md hover:shadow-xl hover:-translate-y-1 hover:border-blue-300 transition-all duration-200 cursor-pointer flex flex-col justify-between"
         >
             <div>
@@ -48,7 +48,7 @@
 
         <!-- Card 2: Transcript Editor -->
         <div
-            onclick="navigateTo('editor')"
+            id="card-open-editor"
             class="group bg-white rounded-2xl p-6 border border-slate-200/90 shadow-md hover:shadow-xl hover:-translate-y-1 hover:border-indigo-300 transition-all duration-200 cursor-pointer flex flex-col justify-between"
         >
             <div>
@@ -76,7 +76,7 @@
 
         <!-- Card 3: Upload & Transcribe -->
         <div
-            onclick="toggleUploadModal(true)"
+            id="card-open-upload"
             class="group bg-white rounded-2xl p-6 border border-slate-200/90 shadow-md hover:shadow-xl hover:-translate-y-1 hover:border-emerald-300 transition-all duration-200 cursor-pointer flex flex-col justify-between"
         >
             <div>
@@ -103,3 +103,26 @@
         </div>
     </div>
 </section>
+
+<script>
+(() => {
+    document.getElementById('card-open-videos')?.addEventListener('click', () => {
+        StudioApp.navigateTo('videos');
+    });
+
+    document.getElementById('card-open-editor')?.addEventListener('click', () => {
+        StudioApp.navigateTo('editor');
+    });
+
+    document.getElementById('card-open-upload')?.addEventListener('click', () => {
+        StudioApp.emit('app:toggle-upload', { show: true });
+    });
+
+    window.addEventListener('app:videos-loaded', (e) => {
+        const countEl = document.getElementById('home-video-count');
+        if (!countEl) return;
+        const count = e.detail.videos.length;
+        countEl.textContent = `${count} ${count === 1 ? 'Video' : 'Videos'} in DB`;
+    });
+})();
+</script>
