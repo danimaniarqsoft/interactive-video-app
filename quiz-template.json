@@ -1,0 +1,30 @@
+{
+  "title": "Meeting & Logistics Comprehension Quiz",
+  "questions": [
+    {
+      "id": "q1",
+      "question": "What is the main topic of the meeting?",
+      "type": "single",
+      "options": [
+        "Planning the Silver Lens Camera Award ceremony",
+        "Buying new office laptops",
+        "Canceling the May magazine issue"
+      ],
+      "correct_indices": [0],
+      "explanation": "The speaker opens by discussing the Silver Lens Camera Award ceremony in Stockholm next week."
+    },
+    {
+      "id": "q2",
+      "question": "Which details are mentioned in the talk? (Select all that apply)",
+      "type": "multiple",
+      "options": [
+        "The ceremony is in Stockholm",
+        "At least two journalists should attend",
+        "Interested staff should reply by end of day",
+        "The event takes place in Tokyo"
+      ],
+      "correct_indices": [0, 1, 2],
+      "explanation": "Stockholm, at least two journalists, and replying by the end of the day are all stated; Tokyo is not."
+    }
+  ]
+}

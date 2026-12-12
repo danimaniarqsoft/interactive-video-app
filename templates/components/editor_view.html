@@ -1,17 +1,17 @@
-<!-- ==================== COMPONENT: TRANSCRIPT EDITOR VIEW ==================== -->
+<!-- ==================== COMPONENT: TRANSCRIPT & QUIZ EDITOR VIEW ==================== -->
 <section id="view-editor" class="hidden space-y-6">
     <div class="bg-white rounded-2xl shadow-lg border border-slate-200/90 p-6">
         <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 border-b border-slate-100 pb-5 mb-6">
             <div>
-                <h2 class="text-2xl font-bold text-slate-900">Transcript & Metadata Editor</h2>
-                <p class="text-sm text-slate-500 mt-1">Select a video, refine its words or timestamps, and save directly to SQLite.</p>
+                <h2 class="text-2xl font-bold text-slate-900">Transcript, Metadata & Quiz Editor</h2>
+                <p class="text-sm text-slate-500 mt-1">Select a video, refine its words, timestamps, or comprehension quiz, and save directly to SQLite.</p>
             </div>
 
             <div class="flex items-center gap-3">
                 <span id="editor-save-badge" class="hidden text-xs font-bold uppercase tracking-wider px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                     Saved!
                 </span>
-                <button id="btn-save-editor" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow-sm transition-all cursor-pointer">
+                <button id="btn-save-editor" type="button" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow-sm transition-all cursor-pointer">
                     Save Changes to DB
                 </button>
             </div>
@@ -43,20 +43,32 @@
             </div>
         </div>
 
-        <!-- Mode Switcher: Word Tokens vs Raw JSON -->
+        <!-- Mode Switcher: Word Tokens vs Raw JSON vs Quiz Editor -->
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <div class="inline-flex bg-slate-100 p-1 rounded-xl border border-slate-200/80">
+            <div class="inline-flex flex-wrap bg-slate-100 p-1 rounded-xl border border-slate-200/80">
                 <button id="editor-mode-words" type="button" class="px-4 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg bg-white text-slate-900 shadow-2xs cursor-pointer">
                     Word & Timestamp Editor
                 </button>
                 <button id="editor-mode-json" type="button" class="px-4 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg text-slate-500 hover:text-slate-800 cursor-pointer">
                     Raw JSON Editor
                 </button>
+                <button id="editor-mode-quiz" type="button" class="px-4 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg text-slate-500 hover:text-slate-800 cursor-pointer">
+                    Quiz Editor
+                </button>
             </div>
 
-            <button id="btn-add-word-row" type="button" class="px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl border border-slate-200 cursor-pointer">
-                + Add Word Row
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+                <button id="btn-add-word-row" type="button" class="px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl border border-slate-200 cursor-pointer">
+                    + Add Word Row
+                </button>
+                <button id="btn-add-editor-question" type="button" class="hidden px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-xl border border-indigo-200 cursor-pointer">
+                    + Add Question
+                </button>
+                <label id="btn-import-quiz-json-label" class="hidden px-3.5 py-1.5 text-xs font-bold uppercase tracking-wider bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl border border-slate-200 cursor-pointer">
+                    Load Quiz JSON
+                    <input id="editor-quiz-file-input" type="file" accept=".json,application/json" class="hidden" />
+                </label>
+            </div>
         </div>
 
         <div id="editor-error" class="hidden mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-xs font-semibold text-red-700"></div>
@@ -91,6 +103,27 @@
                 placeholder='{"file_name": "...", "words": [...]}'
             ></textarea>
         </div>
+
+        <!-- Quiz Editor Panel -->
+        <div id="editor-quiz-panel" class="hidden border border-slate-200 rounded-2xl bg-slate-50/60 p-5 space-y-4">
+            <div>
+                <label for="editor-quiz-title-input" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                    Quiz Title
+                </label>
+                <input
+                    id="editor-quiz-title-input"
+                    type="text"
+                    placeholder="Comprehension Quiz"
+                    class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                />
+            </div>
+
+            <div id="editor-quiz-questions-list" class="space-y-4">
+                <div class="bg-white border border-slate-200 rounded-xl p-6 text-center text-sm text-slate-400">
+                    Select a video above to view or edit its quiz questions.
+                </div>
+            </div>
+        </div>
     </div>
 </section>
 
@@ -98,7 +131,8 @@
 (() => {
     let editorVideoId = null;
     let editorTranscript = null;
-    let editorMode = 'words'; // 'words' | 'json'
+    let editorQuiz = { title: 'Comprehension Quiz', questions: [] };
+    let editorMode = 'words'; // 'words' | 'json' | 'quiz'
 
     function showEditorError(msg) {
         const el = document.getElementById('editor-error');
@@ -151,15 +185,139 @@
         `).join('');
     }
 
+    function renderEditorQuiz() {
+        const titleInput = document.getElementById('editor-quiz-title-input');
+        const listEl = document.getElementById('editor-quiz-questions-list');
+        if (!titleInput || !listEl) return;
+
+        if (!editorVideoId) {
+            titleInput.value = 'Comprehension Quiz';
+            listEl.innerHTML = `<div class="bg-white border border-slate-200 rounded-xl p-6 text-center text-sm text-slate-400">Select a video above to view or edit its quiz questions.</div>`;
+            return;
+        }
+
+        titleInput.value = editorQuiz.title || 'Comprehension Quiz';
+        const questions = Array.isArray(editorQuiz.questions) ? editorQuiz.questions : [];
+
+        if (questions.length === 0) {
+            listEl.innerHTML = `
+                <div class="bg-white border border-slate-200 rounded-xl p-6 text-center text-sm text-slate-500">
+                    No quiz questions yet. Click <strong>+ Add Question</strong> or <strong>Load Quiz JSON</strong> to add questions.
+                </div>
+            `;
+            return;
+        }
+
+        listEl.innerHTML = questions.map((q, qIdx) => {
+            const options = Array.isArray(q.options) && q.options.length >= 2 ? q.options : ['', ''];
+            const correctSet = new Set(Array.isArray(q.correct_indices) ? q.correct_indices : []);
+            const answerModeLabel = correctSet.size > 1 ? 'Multiple Answers' : 'Single Answer';
+
+            const optionsHtml = options.map((opt, oIdx) => {
+                const isChecked = correctSet.has(oIdx);
+                return `
+                    <div class="flex items-center gap-2.5">
+                        <input
+                            type="checkbox"
+                            data-q-idx="${qIdx}"
+                            data-o-idx="${oIdx}"
+                            data-role="quiz-correct"
+                            title="Mark as correct answer"
+                            ${isChecked ? 'checked' : ''}
+                            class="h-4 w-4 text-emerald-600 border-slate-300 rounded cursor-pointer"
+                        />
+                        <input
+                            type="text"
+                            data-q-idx="${qIdx}"
+                            data-o-idx="${oIdx}"
+                            data-role="quiz-option"
+                            value="${StudioApp.escapeAttr(opt ?? '')}"
+                            placeholder="Option ${oIdx + 1}"
+                            class="flex-1 px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-sm"
+                        />
+                        ${options.length > 2 ? `
+                            <button
+                                type="button"
+                                data-q-idx="${qIdx}"
+                                data-o-idx="${oIdx}"
+                                data-role="quiz-remove-option"
+                                class="px-2 py-1 text-xs font-bold text-slate-400 hover:text-red-600 rounded-lg cursor-pointer"
+                                title="Remove option"
+                            >✕</button>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+
+            return `
+                <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-3 shadow-2xs">
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold uppercase tracking-wider text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full">
+                                Question ${qIdx + 1}
+                            </span>
+                            <span class="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">
+                                ${answerModeLabel}
+                            </span>
+                        </div>
+                        <button
+                            type="button"
+                            data-q-idx="${qIdx}"
+                            data-role="quiz-remove-question"
+                            class="px-2.5 py-1 text-xs font-bold text-red-600 hover:bg-red-50 rounded-lg cursor-pointer"
+                        >
+                            Remove Question
+                        </button>
+                    </div>
+
+                    <input
+                        type="text"
+                        data-q-idx="${qIdx}"
+                        data-role="quiz-question"
+                        value="${StudioApp.escapeAttr(q.question ?? '')}"
+                        placeholder="Enter the question..."
+                        class="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-sm font-medium"
+                    />
+
+                    <div class="space-y-2">
+                        <div class="text-[11px] text-slate-500">Check one or more checkboxes on the left to mark correct option(s):</div>
+                        ${optionsHtml}
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
+                        <button
+                            type="button"
+                            data-q-idx="${qIdx}"
+                            data-role="quiz-add-option"
+                            class="self-start text-xs font-bold text-indigo-600 hover:text-indigo-800 cursor-pointer"
+                        >
+                            + Add Option
+                        </button>
+                        <input
+                            type="text"
+                            data-q-idx="${qIdx}"
+                            data-role="quiz-explanation"
+                            value="${StudioApp.escapeAttr(q.explanation ?? '')}"
+                            placeholder="Optional explanation shown after quiz submission..."
+                            class="w-full sm:max-w-md px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs"
+                        />
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
     async function loadVideoIntoEditor(videoId) {
         hideEditorError();
         if (!videoId) {
             editorVideoId = null;
             editorTranscript = null;
+            editorQuiz = { title: 'Comprehension Quiz', questions: [] };
             document.getElementById('editor-title-input').value = '';
             document.getElementById('editor-category-input').value = '';
             document.getElementById('editor-words-tbody').innerHTML = `<tr><td colspan="5" class="p-8 text-center text-slate-400">Select a video above to load its transcript words.</td></tr>`;
             document.getElementById('editor-json-textarea').value = '';
+            renderEditorQuiz();
             return;
         }
 
@@ -173,12 +331,18 @@
             editorTranscript.words = [];
         }
 
+        editorQuiz = structuredClone(video.quiz || { title: 'Comprehension Quiz', questions: [] });
+        if (!Array.isArray(editorQuiz.questions)) {
+            editorQuiz.questions = [];
+        }
+
         document.getElementById('editor-video-select').value = String(video.id);
         document.getElementById('editor-title-input').value = video.title || '';
         document.getElementById('editor-category-input').value = video.category || '';
 
         renderEditorWords();
         document.getElementById('editor-json-textarea').value = JSON.stringify(editorTranscript, null, 2);
+        renderEditorQuiz();
     }
 
     function setEditorMode(mode) {
@@ -200,18 +364,21 @@
         editorMode = mode;
         document.getElementById('editor-words-panel').classList.toggle('hidden', mode !== 'words');
         document.getElementById('editor-json-panel').classList.toggle('hidden', mode !== 'json');
+        document.getElementById('editor-quiz-panel').classList.toggle('hidden', mode !== 'quiz');
+
         document.getElementById('btn-add-word-row').classList.toggle('hidden', mode !== 'words');
+        document.getElementById('btn-add-editor-question').classList.toggle('hidden', mode !== 'quiz');
+        document.getElementById('btn-import-quiz-json-label').classList.toggle('hidden', mode !== 'quiz');
 
-        document.getElementById('editor-mode-words').className = mode === 'words'
-            ? 'px-4 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg bg-white text-slate-900 shadow-2xs cursor-pointer'
-            : 'px-4 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg text-slate-500 hover:text-slate-800 cursor-pointer';
+        const activeCls = 'px-4 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg bg-white text-slate-900 shadow-2xs cursor-pointer';
+        const inactiveCls = 'px-4 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg text-slate-500 hover:text-slate-800 cursor-pointer';
 
-        document.getElementById('editor-mode-json').className = mode === 'json'
-            ? 'px-4 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg bg-white text-slate-900 shadow-2xs cursor-pointer'
-            : 'px-4 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg text-slate-500 hover:text-slate-800 cursor-pointer';
+        document.getElementById('editor-mode-words').className = mode === 'words' ? activeCls : inactiveCls;
+        document.getElementById('editor-mode-json').className = mode === 'json' ? activeCls : inactiveCls;
+        document.getElementById('editor-mode-quiz').className = mode === 'quiz' ? activeCls : inactiveCls;
     }
 
-    // Delegate input updates and row removals inside the word table
+    // Word table listeners
     const wordsTbody = document.getElementById('editor-words-tbody');
     wordsTbody?.addEventListener('change', (e) => {
         const input = e.target.closest('input[data-field]');
@@ -239,12 +406,116 @@
         document.getElementById('editor-json-textarea').value = JSON.stringify(editorTranscript, null, 2);
     });
 
+    // Quiz editor listeners
+    document.getElementById('editor-quiz-title-input')?.addEventListener('input', (e) => {
+        editorQuiz.title = e.target.value;
+    });
+
+    document.getElementById('btn-add-editor-question')?.addEventListener('click', () => {
+        hideEditorError();
+        if (!editorVideoId) {
+            showEditorError("Please select a video first.");
+            return;
+        }
+        editorQuiz.questions = Array.isArray(editorQuiz.questions) ? editorQuiz.questions : [];
+        editorQuiz.questions.push({
+            question: '',
+            options: ['', ''],
+            correct_indices: [0],
+            explanation: ''
+        });
+        renderEditorQuiz();
+    });
+
+    document.getElementById('editor-quiz-file-input')?.addEventListener('change', async (e) => {
+        hideEditorError();
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+            const text = await file.text();
+            const parsed = JSON.parse(text);
+            if (!Array.isArray(parsed.questions)) {
+                throw new Error("Quiz JSON must include a 'questions' array.");
+            }
+            editorQuiz = {
+                title: (parsed.title || editorQuiz.title || 'Comprehension Quiz').trim(),
+                questions: parsed.questions
+            };
+            renderEditorQuiz();
+        } catch (err) {
+            showEditorError("Invalid quiz JSON file: " + err.message);
+        } finally {
+            e.target.value = '';
+        }
+    });
+
+    const quizListEl = document.getElementById('editor-quiz-questions-list');
+    quizListEl?.addEventListener('input', (e) => {
+        const qIdx = parseInt(e.target.dataset.qIdx, 10);
+        const role = e.target.dataset.role;
+        if (Number.isNaN(qIdx) || !editorQuiz.questions[qIdx]) return;
+
+        if (role === 'quiz-question') {
+            editorQuiz.questions[qIdx].question = e.target.value;
+        } else if (role === 'quiz-explanation') {
+            editorQuiz.questions[qIdx].explanation = e.target.value;
+        } else if (role === 'quiz-option') {
+            const oIdx = parseInt(e.target.dataset.oIdx, 10);
+            if (!Number.isNaN(oIdx)) {
+                editorQuiz.questions[qIdx].options[oIdx] = e.target.value;
+            }
+        }
+    });
+
+    quizListEl?.addEventListener('change', (e) => {
+        if (e.target.dataset.role === 'quiz-correct') {
+            const qIdx = parseInt(e.target.dataset.qIdx, 10);
+            const oIdx = parseInt(e.target.dataset.oIdx, 10);
+            if (Number.isNaN(qIdx) || Number.isNaN(oIdx) || !editorQuiz.questions[qIdx]) return;
+
+            const current = new Set(editorQuiz.questions[qIdx].correct_indices || []);
+            if (e.target.checked) {
+                current.add(oIdx);
+            } else {
+                current.delete(oIdx);
+            }
+            editorQuiz.questions[qIdx].correct_indices = Array.from(current).sort((a, b) => a - b);
+            renderEditorQuiz();
+        }
+    });
+
+    quizListEl?.addEventListener('click', (e) => {
+        const target = e.target.closest('[data-role]');
+        if (!target) return;
+        const qIdx = parseInt(target.dataset.qIdx, 10);
+        const role = target.dataset.role;
+        if (Number.isNaN(qIdx) || !editorQuiz.questions[qIdx]) return;
+
+        if (role === 'quiz-remove-question') {
+            editorQuiz.questions.splice(qIdx, 1);
+            renderEditorQuiz();
+        } else if (role === 'quiz-add-option') {
+            editorQuiz.questions[qIdx].options.push('');
+            renderEditorQuiz();
+        } else if (role === 'quiz-remove-option') {
+            const oIdx = parseInt(target.dataset.oIdx, 10);
+            if (!Number.isNaN(oIdx) && editorQuiz.questions[qIdx].options.length > 2) {
+                editorQuiz.questions[qIdx].options.splice(oIdx, 1);
+                editorQuiz.questions[qIdx].correct_indices = (editorQuiz.questions[qIdx].correct_indices || [])
+                    .filter((idx) => idx !== oIdx)
+                    .map((idx) => (idx > oIdx ? idx - 1 : idx));
+                renderEditorQuiz();
+            }
+        }
+    });
+
     document.getElementById('editor-video-select')?.addEventListener('change', (e) => {
         loadVideoIntoEditor(e.target.value ? parseInt(e.target.value, 10) : null);
     });
 
     document.getElementById('editor-mode-words')?.addEventListener('click', () => setEditorMode('words'));
     document.getElementById('editor-mode-json')?.addEventListener('click', () => setEditorMode('json'));
+    document.getElementById('editor-mode-quiz')?.addEventListener('click', () => setEditorMode('quiz'));
 
     document.getElementById('btn-add-word-row')?.addEventListener('click', () => {
         if (!editorTranscript) return;
@@ -273,19 +544,40 @@
         const title = document.getElementById('editor-title-input').value.trim();
         const category = document.getElementById('editor-category-input').value.trim() || 'General';
 
-        const res = await fetch(`/api/videos/${editorVideoId}/transcript`, {
+        const transcriptRes = await fetch(`/api/videos/${editorVideoId}/transcript`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ title, category, transcript: payloadTranscript })
         });
 
-        const data = await res.json();
-        if (!res.ok) {
-            showEditorError(data.error || "Failed to save transcript.");
+        const transcriptData = await transcriptRes.json();
+        if (!transcriptRes.ok) {
+            showEditorError(transcriptData.error || "Failed to save transcript.");
             return;
         }
 
-        editorTranscript = structuredClone(data.transcript);
+        const quizRes = await fetch(`/api/videos/${editorVideoId}/quiz`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                quiz: {
+                    title: (document.getElementById('editor-quiz-title-input')?.value || editorQuiz.title || 'Comprehension Quiz').trim(),
+                    questions: editorQuiz.questions || []
+                }
+            })
+        });
+
+        const quizData = await quizRes.json();
+        if (!quizRes.ok) {
+            showEditorError(quizData.error || "Failed to save quiz.");
+            return;
+        }
+
+        editorTranscript = structuredClone(transcriptData.transcript);
+        if (quizData.quiz) {
+            editorQuiz = structuredClone(quizData.quiz);
+            renderEditorQuiz();
+        }
         await StudioApp.loadVideos();
 
         const badge = document.getElementById('editor-save-badge');

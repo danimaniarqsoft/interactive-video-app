@@ -1,3 +1,4 @@
+import json
 import os
 from pathlib import Path
 import sys
@@ -29,6 +30,7 @@ app = Flask(
     template_folder=str(TEMPLATE_DIR),
     static_folder=str(STATIC_DIR),
 )
+app.config["TEMPLATES_AUTO_RELOAD"] = True
 
 ALLOWED_EXTENSIONS = {"mp4", "mp3", "wav", "m4a", "webm"}
 
@@ -38,8 +40,51 @@ def allowed_file(filename: str) -> bool:
     return "." in filename and filename.rsplit(".", 1)[1].lower() in ALLOWED_EXTENSIONS
 
 
+def _get_latest_asset_mtime() -> float:
+    """Returns the newest modification timestamp across template and static files."""
+    latest = 0.0
+    for root_dir in (TEMPLATE_DIR, STATIC_DIR):
+        if not root_dir.exists():
+            continue
+        for path in root_dir.rglob("*"):
+            if path.is_file():
+                try:
+                    mtime = path.stat().st_mtime
+                    if mtime > latest:
+                        latest = mtime
+                except OSError:
+                    pass
+    return latest
+
+
+def _parse_upload_quiz() -> dict:
+    """Reads quiz data from an uploaded JSON file or form field in /api/upload."""
+    # 1. Check if a .json quiz file was attached
+    quiz_file = request.files.get("quiz_file")
+    if quiz_file and quiz_file.filename:
+        raw_text = quiz_file.read().decode("utf-8")
+        parsed = json.loads(raw_text)
+        return database.normalize_quiz(parsed)
+
+    # 2. Otherwise check the 'quiz_json' form string
+    raw_quiz_json = (request.form.get("quiz_json") or "").strip()
+    if raw_quiz_json:
+        parsed = json.loads(raw_quiz_json)
+        return database.normalize_quiz(parsed)
+
+    return database.DEFAULT_QUIZ
+
+
 # Ensure SQLite tables exist before handling requests
 database.init_db()
+
+
+@app.route("/__dev/reload-token")
+def dev_reload_token():
+    """Development-only endpoint returning the latest template/static mtime."""
+    if not app.debug:
+        return jsonify({"error": "Not found"}), 404
+    return jsonify({"mtime": _get_latest_asset_mtime()})
 
 
 @app.route("/")
@@ -56,7 +101,7 @@ def list_videos():
 
 @app.route("/api/videos/<int:video_id>", methods=["GET"])
 def get_video(video_id: int):
-    """Returns a single video with its full word-level JSON transcript."""
+    """Returns a single video with its transcript and quiz data."""
     video = database.get_video_by_id(video_id)
     if not video:
         return jsonify({"error": "Video not found"}), 404
@@ -97,15 +142,33 @@ def save_transcript(video_id: int):
     return jsonify(updated)
 
 
+@app.route("/api/videos/<int:video_id>/quiz", methods=["PUT"])
+def save_quiz(video_id: int):
+    """Updates a video's quiz questions in SQLite."""
+    existing = database.get_video_by_id(video_id)
+    if not existing:
+        return jsonify({"error": "Video not found"}), 404
+
+    payload = request.get_json(silent=True) or {}
+    quiz_payload = payload.get("quiz", payload)
+    normalized = database.update_video_quiz(video_id, quiz_payload)
+    return jsonify({"status": "ok", "quiz": normalized})
+
+
 @app.route("/api/upload", methods=["POST"])
 def upload_and_transcribe():
-    """Handles audio/video upload, runs transcription service, and saves to SQLite."""
+    """Handles audio/video upload, optional quiz JSON, transcription, and SQLite save."""
     if "file" not in request.files:
         return jsonify({"error": "No file uploaded"}), 400
 
     file = request.files["file"]
     if file.filename == "" or not allowed_file(file.filename):
         return jsonify({"error": "Invalid file type. Allowed: mp4, mp3, wav, m4a, webm"}), 400
+
+    try:
+        quiz_dict = _parse_upload_quiz()
+    except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+        return jsonify({"error": f"Invalid quiz JSON: {exc}"}), 400
 
     custom_title = request.form.get("title", "")
     custom_category = request.form.get("category", "")
@@ -127,6 +190,7 @@ def upload_and_transcribe():
             state="New",
             media_path=f"media/{filename}",
             transcript_dict=result["transcript"],
+            quiz_dict=quiz_dict,
         )
 
         created_video = database.get_video_by_id(new_id)
@@ -138,6 +202,7 @@ def upload_and_transcribe():
 
 def main():
     app.run(host="127.0.0.1", port=5000, debug=True)
+
 
 if __name__ == "__main__":
     main()
