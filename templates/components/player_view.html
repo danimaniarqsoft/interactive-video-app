@@ -1,54 +1,84 @@
 <!-- ==================== COMPONENT: INTERACTIVE PLAYER VIEW ==================== -->
 <section id="view-player" class="hidden">
-    <!-- Cleaner, Less Crowded Header -->
-    <div class="mb-7 bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 sm:p-6">
-        <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-5">
-            <!-- Left: Back Button + Title + Category -->
-            <div class="space-y-2 min-w-0">
+    <!-- Compact Header with Three-Zone Button Disposition (Left / Middle / Right) -->
+    <div class="mb-4 bg-white rounded-2xl border border-slate-200/90 shadow-2xs px-4 py-3.5 sm:px-5 space-y-3.5">
+        <!-- Top Row: Back Button + Video Title + Category -->
+        <div class="flex flex-wrap items-center gap-3 min-w-0">
+            <button
+                id="btn-back-to-videos"
+                type="button"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-slate-600 hover:text-blue-700 bg-slate-100 hover:bg-blue-50 rounded-xl border border-slate-200 hover:border-blue-200 cursor-pointer transition-all shrink-0"
+            >
+                ← Videos
+            </button>
+            <h2 id="player-title" class="text-lg sm:text-xl font-bold text-slate-900 truncate">Title</h2>
+            <span id="player-category" class="text-[11px] text-blue-700 bg-blue-50 border border-blue-200/70 px-2.5 py-0.5 rounded-full uppercase tracking-wider font-bold shrink-0">
+                Category
+            </span>
+        </div>
+
+        <!-- Bottom Row: LEFT (Video/View) | MIDDLE (Prev/Next) | RIGHT (Edit/Quiz/Status) -->
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pt-3 border-t border-slate-100">
+            <!-- LEFT POSITION: SHOW VIDEO / HIDE VIDEO, STANDARD VIEW -->
+            <div class="flex flex-wrap items-center gap-3">
                 <button
-                    id="btn-back-to-videos"
+                    id="btn-toggle-video"
                     type="button"
-                    class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-slate-600 hover:text-blue-700 bg-slate-100 hover:bg-blue-50 rounded-xl border border-slate-200 hover:border-blue-200 cursor-pointer transition-all"
+                    class="px-3.5 py-2 text-xs font-bold uppercase tracking-wider bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl border border-slate-200 cursor-pointer transition-all"
                 >
-                    ← Back to Videos
+                    Hide Video
                 </button>
-                <h2 id="player-title" class="text-2xl sm:text-3xl font-bold text-slate-900 leading-snug">Title</h2>
-                <span id="player-category" class="inline-block text-xs text-blue-700 bg-blue-50 border border-blue-200/70 px-3 py-1 rounded-full uppercase tracking-wider font-bold">
-                    Category
-                </span>
+                <button
+                    id="btn-toggle-width"
+                    type="button"
+                    class="px-3.5 py-2 text-xs font-bold uppercase tracking-wider bg-white hover:bg-slate-100 text-slate-700 rounded-xl border border-slate-200 cursor-pointer transition-all"
+                >
+                    Standard View
+                </button>
             </div>
 
-            <!-- Right: Grouped Action Controls -->
-            <div class="flex flex-col sm:flex-row sm:flex-wrap lg:justify-end items-stretch sm:items-center gap-3 shrink-0">
-                <!-- Video Sequence & Editor Group -->
-                <div class="flex flex-wrap items-center gap-2">
-                    <button id="btn-prev-video" class="px-3.5 py-2 text-xs font-bold uppercase tracking-wider bg-white hover:bg-slate-100 text-slate-700 rounded-xl border border-slate-200 shadow-2xs disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all">
-                        ← Prev
-                    </button>
-                    <button id="btn-next-video" class="px-3.5 py-2 text-xs font-bold uppercase tracking-wider bg-white hover:bg-slate-100 text-slate-700 rounded-xl border border-slate-200 shadow-2xs disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all">
-                        Next →
-                    </button>
-                    <button id="btn-edit-current-video" class="px-3.5 py-2 text-xs font-bold uppercase tracking-wider bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-xl border border-indigo-200 cursor-pointer transition-all">
-                        Edit Transcript
-                    </button>
-                </div>
+            <!-- MIDDLE POSITION: PREV, NEXT -->
+            <div class="flex flex-wrap items-center gap-3">
+                <button
+                    id="btn-prev-video"
+                    type="button"
+                    class="px-4 py-2 text-xs font-bold uppercase tracking-wider bg-white hover:bg-slate-100 text-slate-700 rounded-xl border border-slate-200 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all"
+                >
+                    ← Prev
+                </button>
+                <button
+                    id="btn-next-video"
+                    type="button"
+                    class="px-4 py-2 text-xs font-bold uppercase tracking-wider bg-white hover:bg-slate-100 text-slate-700 rounded-xl border border-slate-200 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-all"
+                >
+                    Next →
+                </button>
+            </div>
 
-                <!-- Layout & Visibility Group -->
-                <div class="flex flex-wrap items-center gap-2">
-                    <button id="btn-toggle-video" class="px-3.5 py-2 text-xs font-bold uppercase tracking-wider bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl border border-slate-200 cursor-pointer transition-all">
-                        Hide Video
-                    </button>
-                    <button id="btn-toggle-width" class="px-3.5 py-2 text-xs font-bold uppercase tracking-wider bg-white hover:bg-slate-100 text-slate-700 rounded-xl border border-slate-200 cursor-pointer transition-all">
-                        Standard View
-                    </button>
-                </div>
-
-                <!-- Study Status Selector -->
+            <!-- RIGHT POSITION: EDIT, ANSWER QUIZ, STATUS -->
+            <div class="flex flex-wrap items-center gap-3">
+                <button
+                    id="btn-edit-current-video"
+                    type="button"
+                    class="px-3.5 py-2 text-xs font-bold uppercase tracking-wider bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-xl border border-indigo-200 cursor-pointer transition-all"
+                >
+                    Edit
+                </button>
+                <button
+                    id="btn-open-quiz-modal"
+                    type="button"
+                    class="px-4 py-2 text-xs font-bold uppercase tracking-wider bg-blue-600 hover:bg-blue-700 text-white rounded-xl shadow-2xs cursor-pointer transition-all"
+                >
+                    Answer Quiz
+                </button>
                 <div class="flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
                     <label for="player-state-select" class="text-[11px] font-bold uppercase tracking-wider text-slate-500 whitespace-nowrap">
                         Status
                     </label>
-                    <select id="player-state-select" class="text-xs font-bold uppercase tracking-wide px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <select
+                        id="player-state-select"
+                        class="text-xs font-bold uppercase tracking-wide px-2.5 py-1 rounded-lg border border-slate-300 bg-white text-slate-800 cursor-pointer focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
                         <option value="New">New</option>
                         <option value="Learning">Learning</option>
                         <option value="Needs Review">Needs Review</option>
@@ -60,63 +90,84 @@
         </div>
     </div>
 
-    <!-- Player + Transcript/Quiz Workspace -->
-    <div id="player-workspace" class="flex flex-col lg:flex-row items-start transition-all duration-500 ease-in-out" style="gap: 2rem;">
+    <!-- Main Video + Full-Height Transcript Workspace -->
+    <div id="player-workspace" class="flex flex-col lg:flex-row items-stretch transition-all duration-500 ease-in-out" style="gap: 1.25rem;">
         <!-- Video Container -->
-        <div id="video-wrapper" class="w-full transition-all duration-500 ease-in-out sticky top-24 opacity-100 scale-100 max-h-[1000px]" style="flex: 7 1 0%;">
-            <div class="bg-black rounded-2xl shadow-lg overflow-hidden border border-slate-200 aspect-video flex items-center justify-center">
+        <div id="video-wrapper" class="w-full transition-all duration-500 ease-in-out flex flex-col justify-between" style="flex: 6 1 0%;">
+            <div class="bg-black rounded-2xl shadow-md overflow-hidden border border-slate-200 aspect-video flex items-center justify-center">
                 <video id="html5-video" class="w-full h-full object-contain" controls preload="auto"></video>
             </div>
-            <p class="text-xs text-slate-500 mt-2.5 px-1">
-                Tip: Click any word to play from that timestamp, double-click to pause at that word, or press <kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded text-[11px]">Ctrl</kbd> to replay the last clicked word.
+            <p class="text-xs text-slate-500 mt-2 px-1">
+                Click word = play · Double-click = pause · Press <kbd class="px-1.5 py-0.5 bg-white border border-slate-300 rounded text-[11px]">Ctrl</kbd> = replay last word
             </p>
         </div>
 
-        <!-- Transcript / Quiz Container -->
-        <div id="transcript-wrapper" class="w-full bg-white rounded-2xl shadow-lg border border-slate-200 flex flex-col h-[calc(100vh-14rem)] min-h-[520px] overflow-hidden transition-all duration-500 ease-in-out" style="flex: 5 1 0%;">
-            <div class="p-3.5 border-b border-slate-100 bg-slate-50/80">
-                <div class="flex gap-1.5 bg-slate-200/70 p-1 rounded-xl w-full">
-                    <button id="tab-transcript" type="button" class="flex-1 py-2 px-4 text-xs font-bold uppercase tracking-wider rounded-lg bg-white text-slate-900 shadow-2xs cursor-pointer transition-all">
-                        Transcript
-                    </button>
-                    <button id="tab-quiz" type="button" class="flex-1 py-2 px-4 text-xs font-bold uppercase tracking-wider rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer transition-all">
-                        Quiz
+        <!-- Full-Space Transcript Container -->
+        <div id="transcript-wrapper" class="w-full bg-white rounded-2xl shadow-md border border-slate-200 flex flex-col overflow-hidden transition-all duration-500 ease-in-out" style="flex: 6 1 0%; height: calc(100vh - 12.5rem); min-height: 500px;">
+            <div class="px-4 py-2.5 border-b border-slate-100 bg-slate-50/80 flex items-center justify-between gap-2 shrink-0">
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-600">Interactive Transcript</span>
+                <span id="transcript-word-count" class="text-[11px] font-semibold text-slate-400"></span>
+            </div>
+
+            <div id="transcript-scroll-area" class="p-4 sm:p-5 overflow-y-auto flex-1 min-h-0 bg-slate-50/30">
+                <div id="transcript-content" class="text-lg leading-relaxed text-slate-700 p-4 sm:p-5 bg-white rounded-xl border border-slate-200/80 shadow-2xs select-none"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== QUIZ MODAL (STRICT VIEWPORT HEIGHT) ==================== -->
+    <div
+        id="quiz-modal"
+        class="hidden"
+        style="position: fixed; inset: 0; z-index: 50; display: none; align-items: center; justify-content: center; padding: 1.5rem; background-color: rgba(15, 23, 42, 0.6);"
+    >
+        <div
+            class="bg-white rounded-2xl shadow-2xl border border-slate-200"
+            style="width: 100%; max-width: 42rem; max-height: 82vh; display: flex; flex-direction: column; overflow: hidden;"
+        >
+            <!-- Pinned Modal Header -->
+            <div class="px-6 py-4 border-b border-slate-200 bg-slate-50/90 flex items-start justify-between gap-4 shrink-0">
+                <div class="min-w-0">
+                    <h3 id="quiz-title" class="text-lg sm:text-xl font-bold text-slate-900 leading-snug">Comprehension Quiz</h3>
+                    <p id="quiz-subtitle" class="text-xs text-slate-500 mt-0.5">Select your answers and click Submit Quiz to check your score.</p>
+                </div>
+                <div class="flex items-center gap-3 shrink-0">
+                    <span id="quiz-score-badge" class="hidden px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border"></span>
+                    <button id="btn-close-quiz-modal" type="button" class="text-slate-500 hover:text-slate-800 font-bold text-base px-2.5 py-1 rounded-lg hover:bg-slate-200/70 cursor-pointer transition-colors" aria-label="Close quiz modal">
+                        ✕
                     </button>
                 </div>
             </div>
 
-            <div id="transcript-scroll-area" class="p-5 sm:p-6 overflow-y-auto flex-grow bg-slate-50/40 space-y-5">
-                <!-- Transcript Tab Content -->
-                <div id="transcript-content" class="text-lg leading-loose text-slate-700 p-5 bg-white rounded-xl border border-slate-200/80 shadow-2xs select-none"></div>
+            <!-- Scrollable Questions Body -->
+            <div class="p-5 sm:p-6 bg-slate-50/40 space-y-4" style="overflow-y: auto; flex: 1 1 auto; min-height: 0;">
+                <div id="quiz-questions-list" class="space-y-4"></div>
+            </div>
 
-                <!-- Quiz Tab Content -->
-                <div id="quiz-content" class="hidden space-y-5">
-                    <div id="quiz-header-card" class="bg-white rounded-xl border border-slate-200/90 p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                        <div>
-                            <h3 id="quiz-title" class="text-lg font-bold text-slate-900">Comprehension Quiz</h3>
-                            <p id="quiz-subtitle" class="text-xs text-slate-500 mt-0.5">Answer the questions below and click Submit Quiz to check your answers.</p>
-                        </div>
-                        <span id="quiz-score-badge" class="hidden self-start sm:self-auto px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider border"></span>
-                    </div>
-
-                    <div id="quiz-questions-list" class="space-y-4"></div>
-
-                    <div id="quiz-actions" class="hidden flex flex-wrap items-center justify-between gap-3 pt-1">
-                        <button
-                            id="btn-reset-quiz"
-                            type="button"
-                            class="px-4 py-2.5 text-xs font-bold uppercase tracking-wider bg-white hover:bg-slate-100 text-slate-700 rounded-xl border border-slate-300 cursor-pointer transition-colors"
-                        >
-                            Reset Answers
-                        </button>
-                        <button
-                            id="btn-submit-quiz"
-                            type="button"
-                            class="px-5 py-2.5 text-xs font-bold uppercase tracking-wider bg-blue-600 hover:bg-blue-700 text-white rounded-xl shadow-xs cursor-pointer transition-colors"
-                        >
-                            Submit Quiz
-                        </button>
-                    </div>
+            <!-- Pinned Modal Footer with Spaced Buttons -->
+            <div id="quiz-actions" class="px-6 py-4 border-t border-slate-200 bg-white flex flex-wrap items-center justify-between gap-4 shrink-0">
+                <button
+                    id="btn-reset-quiz"
+                    type="button"
+                    class="px-4 py-2 text-xs font-bold uppercase tracking-wider bg-white hover:bg-slate-100 text-slate-700 rounded-xl border border-slate-300 cursor-pointer transition-colors"
+                >
+                    Reset Answers
+                </button>
+                <div class="flex items-center gap-3">
+                    <button
+                        id="btn-done-quiz-modal"
+                        type="button"
+                        class="px-4 py-2 text-xs font-bold uppercase tracking-wider bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl cursor-pointer transition-colors"
+                    >
+                        Close
+                    </button>
+                    <button
+                        id="btn-submit-quiz"
+                        type="button"
+                        class="px-5 py-2 text-xs font-bold uppercase tracking-wider bg-blue-600 hover:bg-blue-700 text-white rounded-xl shadow-xs cursor-pointer transition-colors"
+                    >
+                        Submit Quiz
+                    </button>
                 </div>
             </div>
         </div>
@@ -130,6 +181,7 @@
     let lastClickedTime = null;
     let isVideoVisible = true;
     const videoEl = document.getElementById('html5-video');
+    const quizModal = document.getElementById('quiz-modal');
 
     function isMultipleChoice(question) {
         if (question.type === 'multiple') return true;
@@ -137,14 +189,27 @@
         return Array.isArray(question.correct_indices) && question.correct_indices.length > 1;
     }
 
+    function openQuizModal() {
+        if (!quizModal) return;
+        quizModal.classList.remove('hidden');
+        quizModal.style.display = 'flex';
+    }
+
+    function closeQuizModal() {
+        if (!quizModal) return;
+        quizModal.classList.add('hidden');
+        quizModal.style.display = 'none';
+    }
+
     function renderQuiz() {
         const titleEl = document.getElementById('quiz-title');
         const subtitleEl = document.getElementById('quiz-subtitle');
         const scoreBadge = document.getElementById('quiz-score-badge');
         const listEl = document.getElementById('quiz-questions-list');
-        const actionsEl = document.getElementById('quiz-actions');
+        const submitBtn = document.getElementById('btn-submit-quiz');
+        const resetBtn = document.getElementById('btn-reset-quiz');
 
-        if (!titleEl || !listEl || !actionsEl || !scoreBadge) return;
+        if (!titleEl || !listEl || !scoreBadge) return;
 
         scoreBadge.classList.add('hidden');
         scoreBadge.textContent = '';
@@ -156,15 +221,17 @@
             subtitleEl.textContent = 'No quiz questions were attached to this video.';
             listEl.innerHTML = `
                 <div class="bg-white rounded-xl border border-slate-200 p-6 text-center text-sm text-slate-500">
-                    This video does not have a questionnaire yet. You can attach questions or a JSON file when uploading a new video.
+                    This video does not have a questionnaire yet. You can add questions in the Editor or when uploading a new video.
                 </div>
             `;
-            actionsEl.classList.add('hidden');
+            submitBtn?.classList.add('hidden');
+            resetBtn?.classList.add('hidden');
             return;
         }
 
         subtitleEl.textContent = `${questions.length} ${questions.length === 1 ? 'question' : 'questions'} · Radio = single answer, Checkbox = multiple answers`;
-        actionsEl.classList.remove('hidden');
+        submitBtn?.classList.remove('hidden');
+        resetBtn?.classList.remove('hidden');
 
         listEl.innerHTML = questions.map((q, qIdx) => {
             const multi = isMultipleChoice(q);
@@ -188,7 +255,7 @@
             `).join('');
 
             return `
-                <div data-question-card="${qIdx}" class="bg-white rounded-xl border border-slate-200/90 p-5 shadow-2xs space-y-3.5">
+                <div data-question-card="${qIdx}" class="bg-white rounded-xl border border-slate-200/90 p-4 sm:p-5 shadow-2xs space-y-3">
                     <div class="flex flex-wrap items-start justify-between gap-2">
                         <h4 class="text-sm sm:text-base font-bold text-slate-900 leading-snug">
                             <span class="text-blue-600 mr-1.5">${qIdx + 1}.</span>${StudioApp.escapeHtml(q.question)}
@@ -234,7 +301,6 @@
 
             if (isCorrect) correctCount += 1;
 
-            // Reset option styles and highlight expected/selected options
             inputs.forEach((inp) => {
                 const idx = parseInt(inp.value, 10);
                 const row = document.querySelector(`[data-option-row="${qIdx}-${idx}"]`);
@@ -322,6 +388,11 @@
         document.getElementById('btn-next-video').disabled = idx < 0 || idx >= videos.length - 1;
 
         const words = (video.transcript && video.transcript.words) || [];
+        const countEl = document.getElementById('transcript-word-count');
+        if (countEl) {
+            countEl.textContent = words.length ? `${words.length} words` : '';
+        }
+
         document.getElementById('transcript-content').innerHTML = words.map((w, i) => `
             <span
                 data-idx="${i}"
@@ -367,6 +438,10 @@
     });
 
     window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && quizModal && !quizModal.classList.contains('hidden')) {
+            closeQuizModal();
+            return;
+        }
         if (e.key === 'Control' && lastClickedTime !== null && StudioApp.state.currentView === 'player') {
             videoEl.currentTime = lastClickedTime;
             videoEl.play();
@@ -398,14 +473,14 @@
 
         if (isVideoVisible) {
             e.target.textContent = 'Hide Video';
-            workspace.style.gap = '2rem';
-            videoWrapper.className = 'w-full transition-all duration-500 ease-in-out sticky top-24 opacity-100 scale-100 max-h-[1000px]';
-            videoWrapper.style.flex = '7 1 0%';
-            transcriptWrapper.style.flex = '5 1 0%';
+            workspace.style.gap = '1.25rem';
+            videoWrapper.className = 'w-full transition-all duration-500 ease-in-out opacity-100 scale-100 max-h-[1000px] flex flex-col justify-between';
+            videoWrapper.style.flex = '6 1 0%';
+            transcriptWrapper.style.flex = '6 1 0%';
         } else {
             e.target.textContent = 'Show Video';
             workspace.style.gap = '0rem';
-            videoWrapper.className = 'w-full transition-all duration-500 ease-in-out sticky top-24 opacity-0 scale-95 max-h-0 overflow-hidden pointer-events-none';
+            videoWrapper.className = 'w-full transition-all duration-500 ease-in-out opacity-0 scale-95 max-h-0 overflow-hidden pointer-events-none';
             videoWrapper.style.flex = '0 0 0px';
             transcriptWrapper.style.flex = '1 1 0%';
         }
@@ -431,18 +506,11 @@
         if (listItem) listItem.state = newState;
     });
 
-    document.getElementById('tab-transcript')?.addEventListener('click', () => {
-        document.getElementById('transcript-content').classList.remove('hidden');
-        document.getElementById('quiz-content').classList.add('hidden');
-        document.getElementById('tab-transcript').className = 'flex-1 py-2 px-4 text-xs font-bold uppercase tracking-wider rounded-lg bg-white text-slate-900 shadow-2xs cursor-pointer transition-all';
-        document.getElementById('tab-quiz').className = 'flex-1 py-2 px-4 text-xs font-bold uppercase tracking-wider rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer transition-all';
-    });
-
-    document.getElementById('tab-quiz')?.addEventListener('click', () => {
-        document.getElementById('transcript-content').classList.add('hidden');
-        document.getElementById('quiz-content').classList.remove('hidden');
-        document.getElementById('tab-quiz').className = 'flex-1 py-2 px-4 text-xs font-bold uppercase tracking-wider rounded-lg bg-white text-slate-900 shadow-2xs cursor-pointer transition-all';
-        document.getElementById('tab-transcript').className = 'flex-1 py-2 px-4 text-xs font-bold uppercase tracking-wider rounded-lg text-slate-600 hover:text-slate-900 cursor-pointer transition-all';
+    document.getElementById('btn-open-quiz-modal')?.addEventListener('click', openQuizModal);
+    document.getElementById('btn-close-quiz-modal')?.addEventListener('click', closeQuizModal);
+    document.getElementById('btn-done-quiz-modal')?.addEventListener('click', closeQuizModal);
+    quizModal?.addEventListener('click', (e) => {
+        if (e.target === quizModal) closeQuizModal();
     });
 
     document.getElementById('btn-submit-quiz')?.addEventListener('click', submitQuiz);
@@ -453,8 +521,9 @@
     });
 
     window.addEventListener('app:view-changed', (e) => {
-        if (e.detail.viewName !== 'player' && videoEl) {
-            videoEl.pause();
+        if (e.detail.viewName !== 'player') {
+            closeQuizModal();
+            if (videoEl) videoEl.pause();
         }
     });
 })();
