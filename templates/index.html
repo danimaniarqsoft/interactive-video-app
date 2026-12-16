@@ -49,6 +49,8 @@
     <script>
         window.StudioApp = {
             ALL_STATES: ['New', 'Learning', 'Needs Review', 'Understood', 'Mastered'],
+            ALL_LEVELS: ['Not Set', 'A1', 'A2', 'B1', 'B2', 'C1', 'C2'],
+            ALL_TEST_TYPES: ['Not Set', 'TOEIC', 'TOEFL', 'IELTS', 'OTHER'],
             state: {
                 currentView: 'home',
                 videos: [],
@@ -89,6 +91,18 @@
                     case 'mastered': return 'bg-purple-50 text-purple-700';
                     default: return 'bg-slate-100 text-slate-600';
                 }
+            },
+            getLevelBadgeColor(lvl) {
+                const v = (lvl || 'Not Set').toUpperCase();
+                if (v === 'A1' || v === 'A2') return 'bg-emerald-50 text-emerald-700 border-emerald-200/80';
+                if (v === 'B1' || v === 'B2') return 'bg-amber-50 text-amber-700 border-amber-200/80';
+                if (v === 'C1' || v === 'C2') return 'bg-rose-50 text-rose-700 border-rose-200/80';
+                return 'bg-slate-100 text-slate-500 border-slate-200';
+            },
+            getTestTypeBadgeColor(tt) {
+                const v = (tt || 'Not Set').toUpperCase();
+                if (v === 'NOT SET') return 'bg-slate-100 text-slate-500 border-slate-200';
+                return 'bg-violet-50 text-violet-700 border-violet-200/80';
             },
             escapeHtml(str) {
                 return String(str ?? '')

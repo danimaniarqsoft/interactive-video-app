@@ -18,7 +18,7 @@
         </div>
 
         <!-- Video Selector + Metadata Fields -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
             <div>
                 <label for="editor-video-select" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
                     Select Video
@@ -40,6 +40,34 @@
                     Category
                 </label>
                 <input id="editor-category-input" type="text" placeholder="e.g., Education, Tech" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+
+            <div>
+                <label for="editor-level-select" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                    CEFR Level
+                </label>
+                <select id="editor-level-select" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="Not Set">Not Set</option>
+                    <option value="A1">A1</option>
+                    <option value="A2">A2</option>
+                    <option value="B1">B1</option>
+                    <option value="B2">B2</option>
+                    <option value="C1">C1</option>
+                    <option value="C2">C2</option>
+                </select>
+            </div>
+
+            <div>
+                <label for="editor-test-type-select" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                    English Test Type
+                </label>
+                <select id="editor-test-type-select" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                    <option value="Not Set">Not Set</option>
+                    <option value="TOEIC">TOEIC</option>
+                    <option value="TOEFL">TOEFL</option>
+                    <option value="IELTS">IELTS</option>
+                    <option value="OTHER">OTHER</option>
+                </select>
             </div>
         </div>
 
@@ -315,6 +343,8 @@
             editorQuiz = { title: 'Comprehension Quiz', questions: [] };
             document.getElementById('editor-title-input').value = '';
             document.getElementById('editor-category-input').value = '';
+            document.getElementById('editor-level-select').value = 'Not Set';
+            document.getElementById('editor-test-type-select').value = 'Not Set';
             document.getElementById('editor-words-tbody').innerHTML = `<tr><td colspan="5" class="p-8 text-center text-slate-400">Select a video above to load its transcript words.</td></tr>`;
             document.getElementById('editor-json-textarea').value = '';
             renderEditorQuiz();
@@ -339,6 +369,8 @@
         document.getElementById('editor-video-select').value = String(video.id);
         document.getElementById('editor-title-input').value = video.title || '';
         document.getElementById('editor-category-input').value = video.category || '';
+        document.getElementById('editor-level-select').value = video.level || 'Not Set';
+        document.getElementById('editor-test-type-select').value = video.english_test_type || 'Not Set';
 
         renderEditorWords();
         document.getElementById('editor-json-textarea').value = JSON.stringify(editorTranscript, null, 2);
@@ -543,11 +575,13 @@
 
         const title = document.getElementById('editor-title-input').value.trim();
         const category = document.getElementById('editor-category-input').value.trim() || 'General';
+        const level = document.getElementById('editor-level-select').value || 'Not Set';
+        const english_test_type = document.getElementById('editor-test-type-select').value || 'Not Set';
 
         const transcriptRes = await fetch(`/api/videos/${editorVideoId}/transcript`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ title, category, transcript: payloadTranscript })
+            body: JSON.stringify({ title, category, level, english_test_type, transcript: payloadTranscript })
         });
 
         const transcriptData = await transcriptRes.json();

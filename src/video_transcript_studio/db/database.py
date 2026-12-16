@@ -11,6 +11,25 @@ DEFAULT_QUIZ: Dict[str, Any] = {
     "questions": [],
 }
 
+ALLOWED_LEVELS = ("Not Set", "A1", "A2", "B1", "B2", "C1", "C2")
+ALLOWED_TEST_TYPES = ("Not Set", "TOEIC", "TOEFL", "IELTS", "OTHER")
+
+
+def normalize_level(raw_level: Any) -> str:
+    """Validates and normalizes CEFR level, defaulting to 'Not Set'."""
+    val = str(raw_level or "").strip().upper()
+    if val in ("A1", "A2", "B1", "B2", "C1", "C2"):
+        return val
+    return "Not Set"
+
+
+def normalize_test_type(raw_type: Any) -> str:
+    """Validates and normalizes English test type, defaulting to 'Not Set'."""
+    val = str(raw_type or "").strip().upper()
+    if val in ("TOEIC", "TOEFL", "IELTS", "OTHER"):
+        return val
+    return "Not Set"
+
 
 def get_connection() -> sqlite3.Connection:
     """Creates a SQLite connection with row access by column name."""
@@ -85,6 +104,8 @@ def init_db() -> None:
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 title TEXT NOT NULL,
                 category TEXT NOT NULL DEFAULT 'General',
+                level TEXT NOT NULL DEFAULT 'Not Set',
+                english_test_type TEXT NOT NULL DEFAULT 'Not Set',
                 state TEXT NOT NULL DEFAULT 'New',
                 media_path TEXT NOT NULL,
                 transcript_json TEXT NOT NULL,
@@ -93,7 +114,7 @@ def init_db() -> None:
             """
         )
 
-        # Safe migration for existing databases created before quiz_json existed
+        # Safe migrations for existing databases
         columns = {row["name"] for row in conn.execute("PRAGMA table_info(videos)").fetchall()}
         if "quiz_json" not in columns:
             conn.execute(
@@ -102,6 +123,14 @@ def init_db() -> None:
                 ADD COLUMN quiz_json TEXT NOT NULL DEFAULT '{"title": "Comprehension Quiz", "questions": []}'
                 """
             )
+        if "level" not in columns:
+            conn.execute(
+                "ALTER TABLE videos ADD COLUMN level TEXT NOT NULL DEFAULT 'Not Set'"
+            )
+        if "english_test_type" not in columns:
+            conn.execute(
+                "ALTER TABLE videos ADD COLUMN english_test_type TEXT NOT NULL DEFAULT 'Not Set'"
+            )
         conn.commit()
 
 
@@ -109,16 +138,30 @@ def get_all_videos() -> List[Dict[str, Any]]:
     """Returns metadata for all videos ordered by id descending."""
     with get_connection() as conn:
         rows = conn.execute(
-            "SELECT id, title, category, state, media_path FROM videos ORDER BY id DESC"
+            """
+            SELECT id, title, category, level, english_test_type, state, media_path
+            FROM videos
+            ORDER BY id DESC
+            """
         ).fetchall()
-        return [dict(row) for row in rows]
+        results = []
+        for row in rows:
+            item = dict(row)
+            item["level"] = normalize_level(item.get("level"))
+            item["english_test_type"] = normalize_test_type(item.get("english_test_type"))
+            results.append(item)
+        return results
 
 
 def get_video_by_id(video_id: int) -> Optional[Dict[str, Any]]:
     """Returns a single video with parsed transcript and quiz dictionaries."""
     with get_connection() as conn:
         row = conn.execute(
-            "SELECT id, title, category, state, media_path, transcript_json, quiz_json FROM videos WHERE id = ?",
+            """
+            SELECT id, title, category, level, english_test_type, state, media_path, transcript_json, quiz_json
+            FROM videos
+            WHERE id = ?
+            """,
             (video_id,),
         ).fetchone()
         if not row:
@@ -131,6 +174,8 @@ def get_video_by_id(video_id: int) -> Optional[Dict[str, Any]]:
             "id": row["id"],
             "title": row["title"],
             "category": row["category"],
+            "level": normalize_level(row["level"]),
+            "english_test_type": normalize_test_type(row["english_test_type"]),
             "state": row["state"],
             "media_path": row["media_path"],
             "transcript": transcript_data,
@@ -145,18 +190,25 @@ def insert_video(
     media_path: str,
     transcript_dict: Dict[str, Any],
     quiz_dict: Optional[Dict[str, Any]] = None,
+    level: str = "Not Set",
+    english_test_type: str = "Not Set",
 ) -> int:
-    """Inserts a new video record with transcript and quiz JSON into SQLite."""
+    """Inserts a new video record with metadata, transcript, and quiz JSON into SQLite."""
     normalized_quiz = normalize_quiz(quiz_dict or DEFAULT_QUIZ)
+    clean_level = normalize_level(level)
+    clean_test_type = normalize_test_type(english_test_type)
+
     with get_connection() as conn:
         cursor = conn.execute(
             """
-            INSERT INTO videos (title, category, state, media_path, transcript_json, quiz_json)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO videos (title, category, level, english_test_type, state, media_path, transcript_json, quiz_json)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 title,
                 category,
+                clean_level,
+                clean_test_type,
                 state,
                 media_path,
                 json.dumps(transcript_dict, ensure_ascii=False),
@@ -182,18 +234,25 @@ def update_video_transcript_and_meta(
     title: str,
     category: str,
     transcript_dict: Dict[str, Any],
+    level: str = "Not Set",
+    english_test_type: str = "Not Set",
 ) -> None:
-    """Updates video title, category, and transcript JSON."""
+    """Updates video title, category, level, test type, and transcript JSON."""
+    clean_level = normalize_level(level)
+    clean_test_type = normalize_test_type(english_test_type)
+
     with get_connection() as conn:
         conn.execute(
             """
             UPDATE videos
-            SET title = ?, category = ?, transcript_json = ?
+            SET title = ?, category = ?, level = ?, english_test_type = ?, transcript_json = ?
             WHERE id = ?
             """,
             (
                 title,
                 category,
+                clean_level,
+                clean_test_type,
                 json.dumps(transcript_dict, ensure_ascii=False),
                 video_id,
             ),

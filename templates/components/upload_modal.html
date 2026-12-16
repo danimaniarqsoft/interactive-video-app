@@ -31,6 +31,34 @@
                     </label>
                     <input id="upload-category" type="text" placeholder="e.g., Education, Tech" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm" />
                 </div>
+
+                <div>
+                    <label for="upload-level" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                        CEFR Level
+                    </label>
+                    <select id="upload-level" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="Not Set" selected>Not Set</option>
+                        <option value="A1">A1</option>
+                        <option value="A2">A2</option>
+                        <option value="B1">B1</option>
+                        <option value="B2">B2</option>
+                        <option value="C1">C1</option>
+                        <option value="C2">C2</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label for="upload-test-type" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1">
+                        English Test Type
+                    </label>
+                    <select id="upload-test-type" class="w-full px-3.5 py-2 border border-slate-300 rounded-xl text-sm bg-white text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="Not Set" selected>Not Set</option>
+                        <option value="TOEIC">TOEIC</option>
+                        <option value="TOEFL">TOEFL</option>
+                        <option value="IELTS">IELTS</option>
+                        <option value="OTHER">OTHER</option>
+                    </select>
+                </div>
             </div>
 
             <!-- Optional Quiz Section: Builder OR JSON File -->
@@ -450,6 +478,8 @@
         formData.append('file', fileInput.files[0]);
         formData.append('title', document.getElementById('upload-title').value);
         formData.append('category', document.getElementById('upload-category').value);
+        formData.append('level', document.getElementById('upload-level').value);
+        formData.append('english_test_type', document.getElementById('upload-test-type').value);
         formData.append('quiz_json', JSON.stringify(quizPayload));
 
         const quizFileInput = document.getElementById('upload-quiz-file');

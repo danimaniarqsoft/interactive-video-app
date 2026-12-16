@@ -122,7 +122,7 @@ def update_state(video_id: int):
 
 @app.route("/api/videos/<int:video_id>/transcript", methods=["PUT"])
 def save_transcript(video_id: int):
-    """Updates video metadata (title, category) and transcript JSON in SQLite."""
+    """Updates video metadata (title, category, level, test type) and transcript JSON in SQLite."""
     existing = database.get_video_by_id(video_id)
     if not existing:
         return jsonify({"error": "Video not found"}), 404
@@ -130,6 +130,8 @@ def save_transcript(video_id: int):
     payload = request.get_json(silent=True) or {}
     title = (payload.get("title") or "").strip()
     category = (payload.get("category") or "").strip() or "General"
+    level = payload.get("level", existing.get("level", "Not Set"))
+    english_test_type = payload.get("english_test_type", existing.get("english_test_type", "Not Set"))
     transcript = payload.get("transcript")
 
     if not title:
@@ -137,7 +139,14 @@ def save_transcript(video_id: int):
     if not isinstance(transcript, dict) or not isinstance(transcript.get("words"), list):
         return jsonify({"error": "Transcript must be an object containing a 'words' list"}), 400
 
-    database.update_video_transcript_and_meta(video_id, title, category, transcript)
+    database.update_video_transcript_and_meta(
+        video_id=video_id,
+        title=title,
+        category=category,
+        transcript_dict=transcript,
+        level=level,
+        english_test_type=english_test_type,
+    )
     updated = database.get_video_by_id(video_id)
     return jsonify(updated)
 
@@ -157,7 +166,7 @@ def save_quiz(video_id: int):
 
 @app.route("/api/upload", methods=["POST"])
 def upload_and_transcribe():
-    """Handles audio/video upload, optional quiz JSON, transcription, and SQLite save."""
+    """Handles audio/video upload, metadata, optional quiz JSON, transcription, and SQLite save."""
     if "file" not in request.files:
         return jsonify({"error": "No file uploaded"}), 400
 
@@ -172,6 +181,8 @@ def upload_and_transcribe():
 
     custom_title = request.form.get("title", "")
     custom_category = request.form.get("category", "")
+    level = request.form.get("level", "Not Set")
+    english_test_type = request.form.get("english_test_type", "Not Set")
 
     filename = secure_filename(file.filename)
     save_path = os.path.join(MEDIA_FOLDER, filename)
@@ -191,6 +202,8 @@ def upload_and_transcribe():
             media_path=f"media/{filename}",
             transcript_dict=result["transcript"],
             quiz_dict=quiz_dict,
+            level=level,
+            english_test_type=english_test_type,
         )
 
         created_video = database.get_video_by_id(new_id)

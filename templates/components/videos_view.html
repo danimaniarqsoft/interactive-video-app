@@ -16,60 +16,110 @@
                 </button>
             </div>
 
-            <!-- Compact 1-row multi-select filter bar on desktop -->
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 bg-slate-50/90 p-3 rounded-xl border border-slate-200/80 items-end">
-                <div class="md:col-span-6">
+            <!-- Full-Width Responsive Filter Bar -->
+            <div class="bg-slate-50/90 p-3.5 rounded-xl border border-slate-200/80 space-y-3">
+                <!-- Row 1: Full-Width Search Input -->
+                <div>
                     <label for="search-input" class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
                         Search Video
                     </label>
                     <input
                         id="search-input"
                         type="text"
-                        placeholder="Search by title..."
-                        class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        placeholder="Search by video title..."
+                        class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm text-slate-700 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                     />
                 </div>
 
-                <!-- Multi-select Category Dropdown -->
-                <div class="md:col-span-3 relative" id="category-dropdown-wrapper">
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                        Category
-                    </label>
-                    <button
-                        id="category-dropdown-btn"
-                        type="button"
-                        class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-sm text-slate-700 bg-white flex items-center justify-between gap-2 hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
-                    >
-                        <span id="category-dropdown-label" class="truncate">All Categories</span>
-                        <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                        </svg>
-                    </button>
-                    <div
-                        id="category-dropdown-menu"
-                        class="hidden absolute left-0 right-0 mt-1.5 max-h-60 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-xl z-40 p-1.5 space-y-0.5"
-                    ></div>
-                </div>
+                <!-- Row 2: Equal-Width Dropdown Filters Across Full Container -->
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 0.75rem;">
+                    <!-- Multi-select Category Dropdown -->
+                    <div class="relative" id="category-dropdown-wrapper">
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                            Category
+                        </label>
+                        <button
+                            id="category-dropdown-btn"
+                            type="button"
+                            class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm text-slate-700 bg-white flex items-center justify-between gap-2 hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                        >
+                            <span id="category-dropdown-label" class="truncate">All Categories</span>
+                            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </button>
+                        <div
+                            id="category-dropdown-menu"
+                            style="min-width: 13rem;"
+                            class="hidden absolute left-0 mt-1.5 w-full max-h-60 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-xl z-40 p-1.5 space-y-0.5"
+                        ></div>
+                    </div>
 
-                <!-- Multi-select Study State Dropdown -->
-                <div class="md:col-span-3 relative" id="state-dropdown-wrapper">
-                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                        Study State
-                    </label>
-                    <button
-                        id="state-dropdown-btn"
-                        type="button"
-                        class="w-full px-3 py-1.5 border border-slate-300 rounded-lg text-sm text-slate-700 bg-white flex items-center justify-between gap-2 hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
-                    >
-                        <span id="state-dropdown-label" class="truncate">All States</span>
-                        <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-                        </svg>
-                    </button>
-                    <div
-                        id="state-dropdown-menu"
-                        class="hidden absolute left-0 right-0 mt-1.5 max-h-60 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-xl z-40 p-1.5 space-y-0.5"
-                    ></div>
+                    <!-- Multi-select CEFR Level Dropdown -->
+                    <div class="relative" id="level-dropdown-wrapper">
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                            Level
+                        </label>
+                        <button
+                            id="level-dropdown-btn"
+                            type="button"
+                            class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm text-slate-700 bg-white flex items-center justify-between gap-2 hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                        >
+                            <span id="level-dropdown-label" class="truncate">All Levels</span>
+                            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </button>
+                        <div
+                            id="level-dropdown-menu"
+                            style="min-width: 12rem;"
+                            class="hidden absolute left-0 mt-1.5 w-full max-h-60 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-xl z-40 p-1.5 space-y-0.5"
+                        ></div>
+                    </div>
+
+                    <!-- Multi-select English Test Type Dropdown -->
+                    <div class="relative" id="test-type-dropdown-wrapper">
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                            Test Type
+                        </label>
+                        <button
+                            id="test-type-dropdown-btn"
+                            type="button"
+                            class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm text-slate-700 bg-white flex items-center justify-between gap-2 hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                        >
+                            <span id="test-type-dropdown-label" class="truncate">All Tests</span>
+                            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </button>
+                        <div
+                            id="test-type-dropdown-menu"
+                            style="min-width: 12rem;"
+                            class="hidden absolute left-0 mt-1.5 w-full max-h-60 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-xl z-40 p-1.5 space-y-0.5"
+                        ></div>
+                    </div>
+
+                    <!-- Multi-select Study State Dropdown -->
+                    <div class="relative" id="state-dropdown-wrapper">
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                            Study State
+                        </label>
+                        <button
+                            id="state-dropdown-btn"
+                            type="button"
+                            class="w-full px-3.5 py-2 border border-slate-300 rounded-lg text-sm text-slate-700 bg-white flex items-center justify-between gap-2 hover:border-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer"
+                        >
+                            <span id="state-dropdown-label" class="truncate">All States</span>
+                            <svg class="w-4 h-4 text-slate-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </button>
+                        <div
+                            id="state-dropdown-menu"
+                            style="min-width: 13rem;"
+                            class="hidden absolute left-0 mt-1.5 w-full max-h-60 overflow-y-auto bg-white border border-slate-200 rounded-xl shadow-xl z-40 p-1.5 space-y-0.5"
+                        ></div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -80,6 +130,8 @@
                     <tr class="bg-slate-50/80 text-slate-500 text-xs uppercase tracking-wider">
                         <th class="px-6 py-3.5 font-bold border-b border-slate-200">Video Name</th>
                         <th class="px-6 py-3.5 font-bold border-b border-slate-200">Category</th>
+                        <th class="px-6 py-3.5 font-bold border-b border-slate-200">Level</th>
+                        <th class="px-6 py-3.5 font-bold border-b border-slate-200">Test Type</th>
                         <th class="px-6 py-3.5 font-bold border-b border-slate-200">State</th>
                     </tr>
                 </thead>
@@ -107,12 +159,38 @@
     let currentPage = 1;
     let searchQuery = '';
     let selectedCategories = [];
+    let selectedLevels = [];
+    let selectedTestTypes = [];
     let selectedStates = [];
 
     function formatDropdownSummary(selectedItems, defaultLabel) {
         if (!selectedItems || selectedItems.length === 0) return defaultLabel;
         if (selectedItems.length === 1) return selectedItems[0];
         return `${selectedItems.length} selected`;
+    }
+
+    function renderCheckboxMenu(menuId, labelId, items, selectedItems, defaultLabel) {
+        const menu = document.getElementById(menuId);
+        const label = document.getElementById(labelId);
+        if (!menu || !label) return;
+
+        label.textContent = formatDropdownSummary(selectedItems, defaultLabel);
+        menu.innerHTML = items.length === 0
+            ? `<div class="px-3 py-2 text-xs text-slate-400">No options</div>`
+            : items.map(item => {
+                const checked = selectedItems.includes(item);
+                return `
+                    <label class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 cursor-pointer text-sm text-slate-700 select-none">
+                        <input
+                            type="checkbox"
+                            value="${StudioApp.escapeAttr(item)}"
+                            ${checked ? 'checked' : ''}
+                            class="rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer shrink-0"
+                        />
+                        <span class="whitespace-nowrap">${StudioApp.escapeHtml(item)}</span>
+                    </label>
+                `;
+            }).join('');
     }
 
     function renderMultiSelectFilters() {
@@ -123,61 +201,26 @@
 
         selectedCategories = selectedCategories.filter(c => categories.includes(c));
 
-        const catMenu = document.getElementById('category-dropdown-menu');
-        const catLabel = document.getElementById('category-dropdown-label');
-        if (catMenu && catLabel) {
-            catLabel.textContent = formatDropdownSummary(selectedCategories, 'All Categories');
-            catMenu.innerHTML = categories.length === 0
-                ? `<div class="px-3 py-2 text-xs text-slate-400">No categories</div>`
-                : categories.map(cat => {
-                    const checked = selectedCategories.includes(cat);
-                    return `
-                        <label class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 cursor-pointer text-sm text-slate-700 select-none">
-                            <input
-                                type="checkbox"
-                                data-filter-type="category"
-                                value="${StudioApp.escapeAttr(cat)}"
-                                ${checked ? 'checked' : ''}
-                                class="rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
-                            />
-                            <span class="truncate">${StudioApp.escapeHtml(cat)}</span>
-                        </label>
-                    `;
-                }).join('');
-        }
-
-        const stateMenu = document.getElementById('state-dropdown-menu');
-        const stateLabel = document.getElementById('state-dropdown-label');
-        if (stateMenu && stateLabel) {
-            stateLabel.textContent = formatDropdownSummary(selectedStates, 'All States');
-            stateMenu.innerHTML = StudioApp.ALL_STATES.map(st => {
-                const checked = selectedStates.includes(st);
-                return `
-                    <label class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 cursor-pointer text-sm text-slate-700 select-none">
-                        <input
-                            type="checkbox"
-                            data-filter-type="state"
-                            value="${StudioApp.escapeAttr(st)}"
-                            ${checked ? 'checked' : ''}
-                            class="rounded border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
-                        />
-                        <span class="truncate">${StudioApp.escapeHtml(st)}</span>
-                    </label>
-                `;
-            }).join('');
-        }
+        renderCheckboxMenu('category-dropdown-menu', 'category-dropdown-label', categories, selectedCategories, 'All Categories');
+        renderCheckboxMenu('level-dropdown-menu', 'level-dropdown-label', StudioApp.ALL_LEVELS, selectedLevels, 'All Levels');
+        renderCheckboxMenu('test-type-dropdown-menu', 'test-type-dropdown-label', StudioApp.ALL_TEST_TYPES, selectedTestTypes, 'All Tests');
+        renderCheckboxMenu('state-dropdown-menu', 'state-dropdown-label', StudioApp.ALL_STATES, selectedStates, 'All States');
     }
 
     function getFilteredVideos() {
         return (StudioApp.state.videos || []).filter(v => {
             const title = (v.title || '').toLowerCase();
             const category = (v.category || '').trim();
+            const level = (v.level || 'Not Set').trim();
+            const testType = (v.english_test_type || 'Not Set').trim();
             const videoState = (v.state || 'New').trim();
 
             const matchesName = !searchQuery || title.includes(searchQuery.toLowerCase());
             const matchesCat = selectedCategories.length === 0 || selectedCategories.includes(category);
+            const matchesLevel = selectedLevels.length === 0 || selectedLevels.includes(level);
+            const matchesTestType = selectedTestTypes.length === 0 || selectedTestTypes.includes(testType);
             const matchesSt = selectedStates.length === 0 || selectedStates.includes(videoState);
-            return matchesName && matchesCat && matchesSt;
+            return matchesName && matchesCat && matchesLevel && matchesTestType && matchesSt;
         });
     }
 
@@ -193,15 +236,29 @@
         if (!tbody) return;
 
         if (pageItems.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="3" class="p-8 text-center text-slate-500">No videos match your current filters.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="5" class="p-8 text-center text-slate-500">No videos match your current filters.</td></tr>`;
         } else {
-            tbody.innerHTML = pageItems.map(v => `
-                <tr data-video-id="${v.id}" class="hover:bg-blue-50/40 cursor-pointer transition-colors">
-                    <td class="px-6 py-4 font-semibold text-slate-900">${StudioApp.escapeHtml(v.title)}</td>
-                    <td class="px-6 py-4"><span class="bg-blue-50 text-blue-700 px-3 py-1 rounded-full text-xs font-semibold uppercase">${StudioApp.escapeHtml(v.category)}</span></td>
-                    <td class="px-6 py-4"><span class="px-3 py-1 rounded-full text-xs font-semibold uppercase ${StudioApp.getStateBadgeColor(v.state)}">${StudioApp.escapeHtml(v.state || 'New')}</span></td>
-                </tr>
-            `).join('');
+            tbody.innerHTML = pageItems.map(v => {
+                const lvl = v.level || 'Not Set';
+                const tt = v.english_test_type || 'Not Set';
+                return `
+                    <tr data-video-id="${v.id}" class="hover:bg-blue-50/40 cursor-pointer transition-colors">
+                        <td class="px-6 py-4 font-semibold text-slate-900">${StudioApp.escapeHtml(v.title)}</td>
+                        <td class="px-6 py-4">
+                            <span class="bg-blue-50 text-blue-700 border border-blue-200/70 px-3 py-1 rounded-full text-xs font-semibold uppercase">${StudioApp.escapeHtml(v.category)}</span>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="border px-3 py-1 rounded-full text-xs font-semibold uppercase ${StudioApp.getLevelBadgeColor(lvl)}">${StudioApp.escapeHtml(lvl)}</span>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="border px-3 py-1 rounded-full text-xs font-semibold uppercase ${StudioApp.getTestTypeBadgeColor(tt)}">${StudioApp.escapeHtml(tt)}</span>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="px-3 py-1 rounded-full text-xs font-semibold uppercase ${StudioApp.getStateBadgeColor(v.state)}">${StudioApp.escapeHtml(v.state || 'New')}</span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
         }
 
         document.getElementById('pagination-info').textContent = `Showing page ${currentPage} of ${totalPages}`;
@@ -209,13 +266,44 @@
         document.getElementById('btn-next-page').disabled = currentPage === totalPages;
     }
 
-    // Delegate checkbox changes for Category & Study State menus
+    function closeAllDropdownMenus(exceptMenuId = null) {
+        [
+            'category-dropdown-menu',
+            'level-dropdown-menu',
+            'test-type-dropdown-menu',
+            'state-dropdown-menu'
+        ].forEach((id) => {
+            if (id !== exceptMenuId) {
+                document.getElementById(id)?.classList.add('hidden');
+            }
+        });
+    }
+
+    // Checkbox change handlers
     document.getElementById('category-dropdown-menu')?.addEventListener('change', (e) => {
         if (e.target.matches('input[type="checkbox"]')) {
             const val = e.target.value;
-            selectedCategories = e.target.checked
-                ? [...selectedCategories, val]
-                : selectedCategories.filter(c => c !== val);
+            selectedCategories = e.target.checked ? [...selectedCategories, val] : selectedCategories.filter(c => c !== val);
+            currentPage = 1;
+            renderMultiSelectFilters();
+            renderVideoTable();
+        }
+    });
+
+    document.getElementById('level-dropdown-menu')?.addEventListener('change', (e) => {
+        if (e.target.matches('input[type="checkbox"]')) {
+            const val = e.target.value;
+            selectedLevels = e.target.checked ? [...selectedLevels, val] : selectedLevels.filter(l => l !== val);
+            currentPage = 1;
+            renderMultiSelectFilters();
+            renderVideoTable();
+        }
+    });
+
+    document.getElementById('test-type-dropdown-menu')?.addEventListener('change', (e) => {
+        if (e.target.matches('input[type="checkbox"]')) {
+            const val = e.target.value;
+            selectedTestTypes = e.target.checked ? [...selectedTestTypes, val] : selectedTestTypes.filter(t => t !== val);
             currentPage = 1;
             renderMultiSelectFilters();
             renderVideoTable();
@@ -225,16 +313,14 @@
     document.getElementById('state-dropdown-menu')?.addEventListener('change', (e) => {
         if (e.target.matches('input[type="checkbox"]')) {
             const val = e.target.value;
-            selectedStates = e.target.checked
-                ? [...selectedStates, val]
-                : selectedStates.filter(s => s !== val);
+            selectedStates = e.target.checked ? [...selectedStates, val] : selectedStates.filter(s => s !== val);
             currentPage = 1;
             renderMultiSelectFilters();
             renderVideoTable();
         }
     });
 
-    // Delegate row click to open player
+    // Row click opens player
     document.getElementById('video-table-body')?.addEventListener('click', (e) => {
         const row = e.target.closest('tr[data-video-id]');
         if (!row) return;
@@ -249,30 +335,46 @@
 
     document.getElementById('category-dropdown-btn')?.addEventListener('click', (e) => {
         e.stopPropagation();
-        document.getElementById('state-dropdown-menu')?.classList.add('hidden');
+        closeAllDropdownMenus('category-dropdown-menu');
         document.getElementById('category-dropdown-menu')?.classList.toggle('hidden');
+    });
+
+    document.getElementById('level-dropdown-btn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeAllDropdownMenus('level-dropdown-menu');
+        document.getElementById('level-dropdown-menu')?.classList.toggle('hidden');
+    });
+
+    document.getElementById('test-type-dropdown-btn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeAllDropdownMenus('test-type-dropdown-menu');
+        document.getElementById('test-type-dropdown-menu')?.classList.toggle('hidden');
     });
 
     document.getElementById('state-dropdown-btn')?.addEventListener('click', (e) => {
         e.stopPropagation();
-        document.getElementById('category-dropdown-menu')?.classList.add('hidden');
+        closeAllDropdownMenus('state-dropdown-menu');
         document.getElementById('state-dropdown-menu')?.classList.toggle('hidden');
     });
 
     document.addEventListener('click', (e) => {
-        const catWrapper = document.getElementById('category-dropdown-wrapper');
-        const stateWrapper = document.getElementById('state-dropdown-wrapper');
-        if (catWrapper && !catWrapper.contains(e.target)) {
-            document.getElementById('category-dropdown-menu')?.classList.add('hidden');
-        }
-        if (stateWrapper && !stateWrapper.contains(e.target)) {
-            document.getElementById('state-dropdown-menu')?.classList.add('hidden');
+        const wrappers = [
+            'category-dropdown-wrapper',
+            'level-dropdown-wrapper',
+            'test-type-dropdown-wrapper',
+            'state-dropdown-wrapper'
+        ];
+        const clickedInside = wrappers.some(id => document.getElementById(id)?.contains(e.target));
+        if (!clickedInside) {
+            closeAllDropdownMenus();
         }
     });
 
     document.getElementById('btn-reset-filters')?.addEventListener('click', () => {
         searchQuery = '';
         selectedCategories = [];
+        selectedLevels = [];
+        selectedTestTypes = [];
         selectedStates = [];
         currentPage = 1;
         const searchInput = document.getElementById('search-input');

@@ -2,8 +2,8 @@
 <section id="view-player" class="hidden">
     <!-- Compact Header with Three-Zone Button Disposition (Left / Middle / Right) -->
     <div class="mb-4 bg-white rounded-2xl border border-slate-200/90 shadow-2xs px-4 py-3.5 sm:px-5 space-y-3.5">
-        <!-- Top Row: Back Button + Video Title + Category -->
-        <div class="flex flex-wrap items-center gap-3 min-w-0">
+        <!-- Top Row: Back Button + Video Title + Category + Level + Test Type -->
+        <div class="flex flex-wrap items-center gap-2.5 min-w-0">
             <button
                 id="btn-back-to-videos"
                 type="button"
@@ -14,6 +14,12 @@
             <h2 id="player-title" class="text-lg sm:text-xl font-bold text-slate-900 truncate">Title</h2>
             <span id="player-category" class="text-[11px] text-blue-700 bg-blue-50 border border-blue-200/70 px-2.5 py-0.5 rounded-full uppercase tracking-wider font-bold shrink-0">
                 Category
+            </span>
+            <span id="player-level" class="text-[11px] border px-2.5 py-0.5 rounded-full uppercase tracking-wider font-bold shrink-0 bg-slate-100 text-slate-500 border-slate-200">
+                Not Set
+            </span>
+            <span id="player-test-type" class="text-[11px] border px-2.5 py-0.5 rounded-full uppercase tracking-wider font-bold shrink-0 bg-slate-100 text-slate-500 border-slate-200">
+                Not Set
             </span>
         </div>
 
@@ -379,6 +385,21 @@
 
         document.getElementById('player-title').textContent = video.title;
         document.getElementById('player-category').textContent = video.category;
+
+        const level = video.level || 'Not Set';
+        const levelEl = document.getElementById('player-level');
+        if (levelEl) {
+            levelEl.textContent = level;
+            levelEl.className = `text-[11px] border px-2.5 py-0.5 rounded-full uppercase tracking-wider font-bold shrink-0 ${StudioApp.getLevelBadgeColor(level)}`;
+        }
+
+        const testType = video.english_test_type || 'Not Set';
+        const testTypeEl = document.getElementById('player-test-type');
+        if (testTypeEl) {
+            testTypeEl.textContent = testType;
+            testTypeEl.className = `text-[11px] border px-2.5 py-0.5 rounded-full uppercase tracking-wider font-bold shrink-0 ${StudioApp.getTestTypeBadgeColor(testType)}`;
+        }
+
         document.getElementById('player-state-select').value = video.state || 'New';
         videoEl.src = `/static/${video.media_path}`;
 
