@@ -80,7 +80,7 @@
             </div>
         </div>
 
-        <!-- Mode Switcher: Word Tokens vs Raw JSON vs Quiz Editor -->
+        <!-- Mode Switcher: Word Tokens | Raw JSON | Quiz Editor | Quiz Raw JSON -->
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div class="inline-flex flex-wrap bg-slate-100 p-1 rounded-xl border border-slate-200/80">
                 <button id="editor-mode-words" type="button" class="px-4 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg bg-white text-slate-900 shadow-2xs cursor-pointer">
@@ -91,6 +91,9 @@
                 </button>
                 <button id="editor-mode-quiz" type="button" class="px-4 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg text-slate-500 hover:text-slate-800 cursor-pointer">
                     Quiz Editor
+                </button>
+                <button id="editor-mode-quiz-json" type="button" class="px-4 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg text-slate-500 hover:text-slate-800 cursor-pointer">
+                    Quiz Raw JSON
                 </button>
             </div>
 
@@ -130,7 +133,7 @@
             </table>
         </div>
 
-        <!-- Raw JSON Editor Panel -->
+        <!-- Raw JSON Editor Panel (Transcript) -->
         <div id="editor-json-panel" class="hidden">
             <textarea
                 id="editor-json-textarea"
@@ -141,7 +144,7 @@
             ></textarea>
         </div>
 
-        <!-- Quiz Editor Panel -->
+        <!-- Quiz Editor Panel (Visual Builder) -->
         <div id="editor-quiz-panel" class="hidden border border-slate-200 rounded-2xl bg-slate-50/60 p-5 space-y-4">
             <div>
                 <label for="editor-quiz-title-input" class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">
@@ -161,6 +164,17 @@
                 </div>
             </div>
         </div>
+
+        <!-- Quiz Raw JSON Editor Panel -->
+        <div id="editor-quiz-json-panel" class="hidden">
+            <textarea
+                id="editor-quiz-json-textarea"
+                rows="20"
+                spellcheck="false"
+                class="w-full font-mono text-xs leading-relaxed p-4 border border-slate-300 rounded-xl bg-slate-900 text-emerald-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                placeholder='{"title": "Comprehension Quiz", "questions": [{"id": "q1", "question": "...", "type": "single", "options": ["A", "B"], "correct_indices": [0], "explanation": "..."}]}'
+            ></textarea>
+        </div>
     </div>
 </section>
 
@@ -169,7 +183,7 @@
     let editorVideoId = null;
     let editorTranscript = null;
     let editorQuiz = { title: 'Comprehension Quiz', questions: [] };
-    let editorMode = 'words'; // 'words' | 'json' | 'quiz'
+    let editorMode = 'words'; // 'words' | 'json' | 'quiz' | 'quiz-json'
     let previousView = 'videos'; // Fallback view if user goes straight to Editor
     let lastNonEditorView = 'videos';
 
@@ -192,6 +206,28 @@
 
     function hideEditorError() {
         document.getElementById('editor-error').classList.add('hidden');
+    }
+
+    function syncQuizJsonTextarea() {
+        const textarea = document.getElementById('editor-quiz-json-textarea');
+        if (textarea) {
+            textarea.value = JSON.stringify(editorQuiz, null, 2);
+        }
+    }
+
+    function parseQuizJsonTextarea() {
+        const raw = (document.getElementById('editor-quiz-json-textarea')?.value || '').trim();
+        if (!raw) {
+            return { title: 'Comprehension Quiz', questions: [] };
+        }
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.questions)) {
+            throw new Error("Quiz JSON must be an object containing a 'questions' array.");
+        }
+        return {
+            title: (parsed.title || 'Comprehension Quiz').trim() || 'Comprehension Quiz',
+            questions: parsed.questions
+        };
     }
 
     function populateEditorSelector() {
@@ -369,6 +405,7 @@
             document.getElementById('editor-test-type-select').value = 'Not Set';
             document.getElementById('editor-words-tbody').innerHTML = `<tr><td colspan="5" class="p-8 text-center text-slate-400">Select a video above to load its transcript words.</td></tr>`;
             document.getElementById('editor-json-textarea').value = '';
+            syncQuizJsonTextarea();
             renderEditorQuiz();
             return;
         }
@@ -396,11 +433,14 @@
 
         renderEditorWords();
         document.getElementById('editor-json-textarea').value = JSON.stringify(editorTranscript, null, 2);
+        syncQuizJsonTextarea();
         renderEditorQuiz();
     }
 
     function setEditorMode(mode) {
         hideEditorError();
+
+        // Sync transcript when switching between words and raw JSON
         if (editorMode === 'json' && mode === 'words') {
             try {
                 const parsed = JSON.parse(document.getElementById('editor-json-textarea').value);
@@ -408,21 +448,37 @@
                 editorTranscript = parsed;
                 renderEditorWords();
             } catch (err) {
-                showEditorError("Invalid JSON: " + err.message);
+                showEditorError("Invalid transcript JSON: " + err.message);
                 return;
             }
         } else if (editorMode === 'words' && mode === 'json') {
             document.getElementById('editor-json-textarea').value = JSON.stringify(editorTranscript, null, 2);
         }
 
+        // Sync quiz when switching between visual builder and quiz raw JSON
+        if (editorMode === 'quiz-json' && mode === 'quiz') {
+            try {
+                editorQuiz = parseQuizJsonTextarea();
+                renderEditorQuiz();
+            } catch (err) {
+                showEditorError("Invalid quiz JSON: " + err.message);
+                return;
+            }
+        } else if (editorMode === 'quiz' && mode === 'quiz-json') {
+            syncQuizJsonTextarea();
+        } else if (mode === 'quiz-json') {
+            syncQuizJsonTextarea();
+        }
+
         editorMode = mode;
         document.getElementById('editor-words-panel').classList.toggle('hidden', mode !== 'words');
         document.getElementById('editor-json-panel').classList.toggle('hidden', mode !== 'json');
         document.getElementById('editor-quiz-panel').classList.toggle('hidden', mode !== 'quiz');
+        document.getElementById('editor-quiz-json-panel').classList.toggle('hidden', mode !== 'quiz-json');
 
         document.getElementById('btn-add-word-row').classList.toggle('hidden', mode !== 'words');
         document.getElementById('btn-add-editor-question').classList.toggle('hidden', mode !== 'quiz');
-        document.getElementById('btn-import-quiz-json-label').classList.toggle('hidden', mode !== 'quiz');
+        document.getElementById('btn-import-quiz-json-label').classList.toggle('hidden', mode !== 'quiz' && mode !== 'quiz-json');
 
         const activeCls = 'px-4 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg bg-white text-slate-900 shadow-2xs cursor-pointer';
         const inactiveCls = 'px-4 py-1.5 text-xs font-bold uppercase tracking-wider rounded-lg text-slate-500 hover:text-slate-800 cursor-pointer';
@@ -430,6 +486,7 @@
         document.getElementById('editor-mode-words').className = mode === 'words' ? activeCls : inactiveCls;
         document.getElementById('editor-mode-json').className = mode === 'json' ? activeCls : inactiveCls;
         document.getElementById('editor-mode-quiz').className = mode === 'quiz' ? activeCls : inactiveCls;
+        document.getElementById('editor-mode-quiz-json').className = mode === 'quiz-json' ? activeCls : inactiveCls;
     }
 
     // Word table listeners
@@ -463,6 +520,7 @@
     // Quiz editor listeners
     document.getElementById('editor-quiz-title-input')?.addEventListener('input', (e) => {
         editorQuiz.title = e.target.value;
+        syncQuizJsonTextarea();
     });
 
     document.getElementById('btn-add-editor-question')?.addEventListener('click', () => {
@@ -478,6 +536,7 @@
             correct_indices: [0],
             explanation: ''
         });
+        syncQuizJsonTextarea();
         renderEditorQuiz();
     });
 
@@ -495,6 +554,7 @@
                 title: (parsed.title || editorQuiz.title || 'Comprehension Quiz').trim(),
                 questions: parsed.questions
             };
+            syncQuizJsonTextarea();
             renderEditorQuiz();
         } catch (err) {
             showEditorError("Invalid quiz JSON file: " + err.message);
@@ -519,6 +579,7 @@
                 editorQuiz.questions[qIdx].options[oIdx] = e.target.value;
             }
         }
+        syncQuizJsonTextarea();
     });
 
     quizListEl?.addEventListener('change', (e) => {
@@ -534,6 +595,7 @@
                 current.delete(oIdx);
             }
             editorQuiz.questions[qIdx].correct_indices = Array.from(current).sort((a, b) => a - b);
+            syncQuizJsonTextarea();
             renderEditorQuiz();
         }
     });
@@ -547,9 +609,11 @@
 
         if (role === 'quiz-remove-question') {
             editorQuiz.questions.splice(qIdx, 1);
+            syncQuizJsonTextarea();
             renderEditorQuiz();
         } else if (role === 'quiz-add-option') {
             editorQuiz.questions[qIdx].options.push('');
+            syncQuizJsonTextarea();
             renderEditorQuiz();
         } else if (role === 'quiz-remove-option') {
             const oIdx = parseInt(target.dataset.oIdx, 10);
@@ -558,6 +622,7 @@
                 editorQuiz.questions[qIdx].correct_indices = (editorQuiz.questions[qIdx].correct_indices || [])
                     .filter((idx) => idx !== oIdx)
                     .map((idx) => (idx > oIdx ? idx - 1 : idx));
+                syncQuizJsonTextarea();
                 renderEditorQuiz();
             }
         }
@@ -570,6 +635,7 @@
     document.getElementById('editor-mode-words')?.addEventListener('click', () => setEditorMode('words'));
     document.getElementById('editor-mode-json')?.addEventListener('click', () => setEditorMode('json'));
     document.getElementById('editor-mode-quiz')?.addEventListener('click', () => setEditorMode('quiz'));
+    document.getElementById('editor-mode-quiz-json')?.addEventListener('click', () => setEditorMode('quiz-json'));
 
     document.getElementById('btn-add-word-row')?.addEventListener('click', () => {
         if (!editorTranscript) return;
@@ -590,7 +656,20 @@
             try {
                 payloadTranscript = JSON.parse(document.getElementById('editor-json-textarea').value);
             } catch (err) {
-                showEditorError("Invalid JSON: " + err.message);
+                showEditorError("Invalid transcript JSON: " + err.message);
+                return;
+            }
+        }
+
+        let payloadQuiz = {
+            title: (document.getElementById('editor-quiz-title-input')?.value || editorQuiz.title || 'Comprehension Quiz').trim(),
+            questions: editorQuiz.questions || []
+        };
+        if (editorMode === 'quiz-json') {
+            try {
+                payloadQuiz = parseQuizJsonTextarea();
+            } catch (err) {
+                showEditorError("Invalid quiz JSON: " + err.message);
                 return;
             }
         }
@@ -615,12 +694,7 @@
         const quizRes = await fetch(`/api/videos/${editorVideoId}/quiz`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                quiz: {
-                    title: (document.getElementById('editor-quiz-title-input')?.value || editorQuiz.title || 'Comprehension Quiz').trim(),
-                    questions: editorQuiz.questions || []
-                }
-            })
+            body: JSON.stringify({ quiz: payloadQuiz })
         });
 
         const quizData = await quizRes.json();
@@ -632,6 +706,7 @@
         editorTranscript = structuredClone(transcriptData.transcript);
         if (quizData.quiz) {
             editorQuiz = structuredClone(quizData.quiz);
+            syncQuizJsonTextarea();
             renderEditorQuiz();
         }
         await StudioApp.loadVideos();
