@@ -38,6 +38,9 @@
                 <button onclick="StudioApp.navigateTo('editor')" class="px-3 py-2 text-xs font-bold uppercase tracking-wider text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl cursor-pointer transition-colors">
                     Editor
                 </button>
+                <button onclick="StudioApp.navigateTo('writing')" class="px-3 py-2 text-xs font-bold uppercase tracking-wider text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl cursor-pointer transition-colors">
+                    Writing
+                </button>
                 <button onclick="StudioApp.emit('app:toggle-upload', { show: true })" class="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold uppercase tracking-wider rounded-xl shadow-2xs cursor-pointer transition-colors">
                     + Upload
                 </button>
@@ -62,13 +65,13 @@
             navigateTo(viewName) {
                 this.state.currentView = viewName;
 
-                ['home', 'videos', 'player', 'editor'].forEach((name) => {
+                ['home', 'videos', 'player', 'editor', 'writing'].forEach((name) => {
                     const section = document.getElementById(`view-${name}`);
                     if (section) section.classList.toggle('hidden', name !== viewName);
                 });
 
                 const main = document.getElementById('main-container');
-                const useWide = viewName === 'player' && this.state.isFullWidth;
+                const useWide = (viewName === 'player' && this.state.isFullWidth) || viewName === 'writing';
                 if (main) {
                     main.className = useWide
                         ? 'flex-grow mx-auto px-4 sm:px-6 lg:px-12 py-8 w-full max-w-full transition-all duration-300'
@@ -123,6 +126,7 @@
         {% include 'components/videos_view.html' %}
         {% include 'components/player_view.html' %}
         {% include 'components/editor_view.html' %}
+        {% include 'components/writing_view.html' %}
     </main>
 
     {% include 'components/upload_modal.html' %}

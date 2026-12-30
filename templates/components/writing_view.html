@@ -1,0 +1,581 @@
+<!-- ==================== COMPONENT: ENGLISH WRITING PRACTICE ==================== -->
+<section id="view-writing" class="hidden">
+    <div style="display: grid; grid-template-columns: 260px minmax(0, 1fr) 360px; gap: 1.5rem; min-height: calc(100vh - 8.5rem); align-items: stretch;">
+
+        <!-- LEFT SIDEBAR: DOCUMENT MANAGEMENT -->
+        <aside class="bg-white rounded-2xl border border-slate-200/90 shadow-sm flex flex-col overflow-hidden">
+            <div style="padding: 1rem 1.25rem;" class="border-b border-slate-100 flex items-center justify-between gap-2">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">My Notes</h3>
+                <button
+                    id="btn-writing-new-doc"
+                    type="button"
+                    style="background-color: #2563eb; color: #ffffff; padding: 0.4rem 0.75rem; border-radius: 0.5rem;"
+                    class="text-[11px] font-bold uppercase tracking-wider hover:opacity-90 cursor-pointer transition-opacity"
+                >
+                    + New
+                </button>
+            </div>
+            <div id="writing-docs-list" style="padding: 0.75rem;" class="flex-1 overflow-y-auto space-y-2">
+                <div class="p-4 text-center text-xs text-slate-400">Loading notes...</div>
+            </div>
+        </aside>
+
+        <!-- CENTER: DISTRACTION-FREE NOTEBOOK PAGE -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-md flex flex-col overflow-hidden">
+            <!-- Toolbar -->
+            <div style="padding: 0.85rem 1.5rem;" class="border-b border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <select
+                        id="writing-goal-select"
+                        style="padding: 0.45rem 0.75rem;"
+                        class="text-xs font-semibold border border-slate-300 rounded-lg bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                        <option value="General">Goal: General</option>
+                        <option value="Professional">Goal: Professional</option>
+                        <option value="Academic">Goal: Academic</option>
+                        <option value="TOEIC/IELTS">Goal: TOEIC / IELTS</option>
+                    </select>
+
+                    <select
+                        id="writing-model-select"
+                        style="padding: 0.45rem 0.75rem;"
+                        class="text-xs font-semibold border border-slate-300 rounded-lg bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    >
+                        <option value="qwen">Model: Qwen 2.5 1.5B (Explanations)</option>
+                        <option value="coedit">Model: CoEdIT-Large (Grammar Fix)</option>
+                    </select>
+                </div>
+
+                <div class="flex items-center gap-2.5">
+                    <span id="writing-save-status" class="text-[11px] font-semibold text-slate-400 mr-1">Ready</span>
+                    <button
+                        id="btn-writing-undo"
+                        type="button"
+                        disabled
+                        style="padding: 0.45rem 0.85rem; background-color: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; border-radius: 0.5rem;"
+                        class="text-xs font-bold uppercase tracking-wider disabled:opacity-40 cursor-pointer transition-opacity"
+                    >
+                        Undo
+                    </button>
+                    <button
+                        id="btn-writing-suggest"
+                        type="button"
+                        style="padding: 0.45rem 0.95rem; background-color: #4f46e5; color: #ffffff; border-radius: 0.5rem;"
+                        class="text-xs font-bold uppercase tracking-wider shadow-2xs hover:opacity-90 cursor-pointer transition-opacity"
+                    >
+                        ✨ Suggest Improvements
+                    </button>
+                </div>
+            </div>
+
+            <!-- White Paper Writing Surface (Generous Obsidian/Notion-like Padding) -->
+            <div style="padding: 2.5rem 3rem; flex: 1; display: flex; flex-direction: column;" class="bg-white">
+                <input
+                    id="writing-title-input"
+                    type="text"
+                    placeholder="Untitled Note"
+                    style="padding-bottom: 0.85rem; margin-bottom: 1.5rem; border-bottom: 1px solid #e2e8f0; font-size: 1.875rem; line-height: 2.25rem;"
+                    class="w-full font-bold text-slate-900 placeholder-slate-300 border-none focus:outline-none bg-transparent"
+                />
+                <textarea
+                    id="writing-content-textarea"
+                    spellcheck="true"
+                    placeholder="Start writing your thoughts, essay, email, or journal entry here..."
+                    style="flex: 1; min-height: 400px; font-size: 1.075rem; line-height: 1.9; letter-spacing: 0.01em; padding: 0.25rem 0;"
+                    class="w-full resize-none text-slate-800 placeholder-slate-300 border-none focus:outline-none bg-transparent"
+                ></textarea>
+            </div>
+
+            <!-- Footer: Word Count & Live Typo Bar -->
+            <div style="padding: 0.8rem 1.5rem;" class="border-t border-slate-100 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                <span id="writing-word-count" class="font-medium">0 words · 0 characters</span>
+                <span id="writing-live-status" class="text-[11px] font-semibold text-emerald-600">Live check active</span>
+            </div>
+        </div>
+
+        <!-- RIGHT SIDEBAR: LIVE TYPO CHECKS & AI SUGGESTIONS CHAT -->
+        <aside class="bg-white rounded-2xl border border-slate-200/90 shadow-sm flex flex-col overflow-hidden">
+            <div style="padding: 1rem 1.25rem;" class="border-b border-slate-100 flex items-center justify-between">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-600">Writing Coach</h3>
+                <span
+                    id="writing-active-model-badge"
+                    style="padding: 0.2rem 0.6rem; background-color: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; border-radius: 9999px;"
+                    class="text-[10px] font-bold uppercase"
+                >
+                    Idle
+                </span>
+            </div>
+
+            <div style="padding: 1.25rem;" class="flex-1 overflow-y-auto space-y-5 bg-slate-50/40">
+                <!-- Live Typo Section -->
+                <div>
+                    <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">
+                        Quick Checks (Live)
+                    </h4>
+                    <div id="writing-live-issues" class="space-y-3">
+                        <div style="padding: 0.9rem 1rem;" class="text-xs text-slate-400 bg-white border border-slate-200/80 rounded-xl leading-relaxed">
+                            Type on the page—quick typo and spacing checks appear here automatically when you pause.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI Suggestions Section -->
+                <div>
+                    <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2.5">
+                        AI Suggestions
+                    </h4>
+                    <div id="writing-ai-suggestions" class="space-y-3">
+                        <div style="padding: 0.9rem 1rem;" class="text-xs text-slate-400 bg-white border border-slate-200/80 rounded-xl leading-relaxed">
+                            Click <strong>✨ Suggest Improvements</strong> to analyze your text with the selected local Hugging Face model.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+    </div>
+</section>
+
+<script>
+(() => {
+    let docs = [];
+    let activeDocId = null;
+    let undoStack = [];
+    let liveIssues = [];
+    let aiSuggestions = [];
+    let saveTimer = null;
+    let liveCheckTimer = null;
+
+    const titleEl = document.getElementById('writing-title-input');
+    const contentEl = document.getElementById('writing-content-textarea');
+    const goalEl = document.getElementById('writing-goal-select');
+    const modelEl = document.getElementById('writing-model-select');
+    const saveStatusEl = document.getElementById('writing-save-status');
+    const liveStatusEl = document.getElementById('writing-live-status');
+    const undoBtn = document.getElementById('btn-writing-undo');
+
+    function updateWordCount() {
+        const text = contentEl.value || '';
+        const words = text.trim() ? text.trim().split(/\s+/).length : 0;
+        document.getElementById('writing-word-count').textContent = `${words} words · ${text.length} characters`;
+    }
+
+    function pushUndoSnapshot() {
+        undoStack.push(contentEl.value);
+        if (undoStack.length > 20) undoStack.shift();
+        undoBtn.disabled = undoStack.length === 0;
+    }
+
+    function escapeRegex(str) {
+        return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    /**
+     * Checks whether `phrase` still exists cleanly inside `text`.
+     * Uses word boundaries for alphanumeric phrases so we never match inside another word.
+     */
+    function buildSafeRegex(phrase, flags = '') {
+        const escaped = escapeRegex(phrase);
+        const startsWithWord = /^[A-Za-z0-9]/.test(phrase);
+        const endsWithWord = /[A-Za-z0-9]$/.test(phrase);
+        const prefix = startsWithWord ? '\\b' : '';
+        const suffix = endsWithWord ? '\\b' : '';
+        return new RegExp(`${prefix}${escaped}${suffix}`, flags);
+    }
+
+    function phraseExistsInText(text, phrase) {
+        if (!phrase || !text) return false;
+        if (text.includes(phrase) && !/^[A-Za-z0-9]+$/.test(phrase)) {
+            return true;
+        }
+        return buildSafeRegex(phrase, 'i').test(text);
+    }
+
+    function collapseDuplicateWords(text) {
+        // Safely removes accidental adjacent duplicate words like "a a" or "develop develop"
+        return text.replace(/\b([A-Za-z]+)\s+\1\b/gi, '$1');
+    }
+
+    /**
+     * Removes any AI suggestion cards whose original phrase is no longer present
+     * after the user accepted another change (prevents overriding the wrong place).
+     */
+    function pruneStaleAiSuggestions() {
+        const current = contentEl.value;
+        const before = aiSuggestions.length;
+        aiSuggestions = aiSuggestions.filter(item => phraseExistsInText(current, item.original));
+        if (aiSuggestions.length !== before) {
+            renderAiSuggestions();
+        }
+    }
+
+    function applySuggestionToEditor(original, replacement) {
+        const current = contentEl.value;
+        const orig = String(original || '').trim();
+        const repl = String(replacement || '').trim();
+        if (!orig) return false;
+
+        const exactRegex = buildSafeRegex(orig);
+        const targetRegex = exactRegex.test(current)
+            ? exactRegex
+            : buildSafeRegex(orig, 'i');
+
+        if (!targetRegex.test(current)) {
+            liveStatusEl.textContent = 'Already changed or not found';
+            return false;
+        }
+
+        // Replace and automatically clean up any accidental double words or extra spaces
+        let updated = current.replace(targetRegex, repl);
+        updated = collapseDuplicateWords(updated);
+        updated = updated.replace(/ {2,}/g, ' ');
+
+        if (updated === current) {
+            liveStatusEl.textContent = 'No change needed';
+            return false;
+        }
+
+        pushUndoSnapshot();
+        contentEl.value = updated;
+        updateWordCount();
+        scheduleAutoSave();
+        scheduleLiveCheck();
+        liveStatusEl.textContent = 'Applied fix!';
+        return true;
+    }
+
+    function renderDocsList() {
+        const listEl = document.getElementById('writing-docs-list');
+        if (!listEl) return;
+
+        if (docs.length === 0) {
+            listEl.innerHTML = `<div class="p-4 text-center text-xs text-slate-400">No notes yet. Click <strong>+ New</strong> to start.</div>`;
+            return;
+        }
+
+        listEl.innerHTML = docs.map(doc => {
+            const isActive = doc.id === activeDocId;
+            return `
+                <div
+                    data-doc-id="${doc.id}"
+                    style="padding: 0.7rem 0.85rem;"
+                    class="group flex items-start justify-between gap-2 rounded-xl border cursor-pointer transition-all ${
+                        isActive
+                            ? 'bg-blue-50 border-blue-200 text-blue-900'
+                            : 'bg-white border-transparent hover:bg-slate-50 hover:border-slate-200 text-slate-700'
+                    }"
+                >
+                    <div class="min-w-0 flex-1">
+                        <div class="text-xs font-bold truncate">${StudioApp.escapeHtml(doc.title || 'Untitled Note')}</div>
+                        <div class="text-[11px] text-slate-400 truncate mt-1">${StudioApp.escapeHtml((doc.content || 'Empty note').slice(0, 48))}</div>
+                    </div>
+                    <button
+                        type="button"
+                        data-delete-id="${doc.id}"
+                        title="Delete note"
+                        class="text-slate-300 hover:text-red-600 text-xs font-bold px-1 rounded opacity-0 group-hover:opacity-100 cursor-pointer transition-opacity"
+                    >
+                        ✕
+                    </button>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function renderLiveIssues() {
+        const container = document.getElementById('writing-live-issues');
+        if (!container) return;
+
+        if (liveIssues.length === 0) {
+            container.innerHTML = `<div style="padding: 0.9rem 1rem;" class="text-xs text-emerald-700 bg-emerald-50/70 border border-emerald-200/70 rounded-xl">No quick typos or spacing issues found.</div>`;
+            return;
+        }
+
+        container.innerHTML = liveIssues.map((item, idx) => `
+            <div style="padding: 1rem;" class="bg-white border border-amber-200 rounded-xl shadow-2xs space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span
+                        style="padding: 0.2rem 0.6rem; background-color: #fffbeb; color: #b45309; border: 1px solid #fcd34d; border-radius: 9999px;"
+                        class="text-[10px] font-bold uppercase tracking-wider"
+                    >
+                        ${StudioApp.escapeHtml(item.type)}
+                    </span>
+                </div>
+                <div class="text-xs leading-relaxed">
+                    <span class="line-through text-red-500 mr-1.5">${StudioApp.escapeHtml(item.original)}</span>
+                    <span style="color: #047857;" class="font-bold">→ ${StudioApp.escapeHtml(item.suggestion)}</span>
+                </div>
+                <p class="text-[11px] text-slate-500 leading-relaxed">${StudioApp.escapeHtml(item.explanation)}</p>
+                <div class="flex items-center gap-2 pt-1">
+                    <button
+                        type="button"
+                        data-live-accept="${idx}"
+                        style="padding: 0.4rem 0.85rem; background-color: #059669; color: #ffffff; border-radius: 0.5rem; font-size: 11px; font-weight: 700; text-transform: uppercase; cursor: pointer;"
+                    >
+                        Fix
+                    </button>
+                    <button
+                        type="button"
+                        data-live-discard="${idx}"
+                        style="padding: 0.4rem 0.85rem; background-color: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; border-radius: 0.5rem; font-size: 11px; font-weight: 700; text-transform: uppercase; cursor: pointer;"
+                    >
+                        Dismiss
+                    </button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    function renderAiSuggestions() {
+        const container = document.getElementById('writing-ai-suggestions');
+        if (!container) return;
+
+        if (aiSuggestions.length === 0) {
+            container.innerHTML = `<div style="padding: 0.9rem 1rem;" class="text-xs text-slate-400 bg-white border border-slate-200/80 rounded-xl leading-relaxed">No pending AI suggestions. Click <strong>✨ Suggest Improvements</strong> to analyze your text.</div>`;
+            return;
+        }
+
+        container.innerHTML = aiSuggestions.map((item, idx) => `
+            <div style="padding: 1rem;" class="bg-white border border-indigo-200/80 rounded-xl shadow-2xs space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span
+                        style="padding: 0.2rem 0.6rem; background-color: #eef2ff; color: #4338ca; border: 1px solid #c7d2fe; border-radius: 9999px;"
+                        class="text-[10px] font-bold uppercase tracking-wider"
+                    >
+                        ${StudioApp.escapeHtml(item.type)}
+                    </span>
+                </div>
+                <div style="padding: 0.65rem 0.8rem;" class="text-xs space-y-1.5 bg-slate-50 rounded-lg border border-slate-100 leading-relaxed">
+                    <div class="text-red-600 line-through">${StudioApp.escapeHtml(item.original)}</div>
+                    <div style="color: #047857;" class="font-semibold">${StudioApp.escapeHtml(item.suggestion)}</div>
+                </div>
+                <p class="text-xs text-slate-600 leading-relaxed">${StudioApp.escapeHtml(item.explanation)}</p>
+                <div class="flex items-center gap-2 pt-1">
+                    <button
+                        type="button"
+                        data-ai-accept="${idx}"
+                        style="padding: 0.45rem 0.9rem; background-color: #4f46e5; color: #ffffff; border-radius: 0.5rem; font-size: 11px; font-weight: 700; text-transform: uppercase; cursor: pointer;"
+                    >
+                        Accept
+                    </button>
+                    <button
+                        type="button"
+                        data-ai-discard="${idx}"
+                        style="padding: 0.45rem 0.9rem; background-color: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; border-radius: 0.5rem; font-size: 11px; font-weight: 700; text-transform: uppercase; cursor: pointer;"
+                    >
+                        Discard
+                    </button>
+                </div>
+            </div>
+        `).join('');
+    }
+
+    async function loadDocs() {
+        const res = await fetch('/api/writing/docs');
+        if (!res.ok) return;
+        docs = await res.json();
+        if (docs.length === 0) {
+            await createNewDoc();
+            return;
+        }
+        if (!activeDocId || !docs.some(d => d.id === activeDocId)) {
+            selectDoc(docs[0].id);
+        } else {
+            renderDocsList();
+        }
+    }
+
+    function selectDoc(docId) {
+        const doc = docs.find(d => d.id === docId);
+        if (!doc) return;
+        activeDocId = doc.id;
+        titleEl.value = doc.title || '';
+        contentEl.value = doc.content || '';
+        goalEl.value = doc.goal || 'General';
+        undoStack = [];
+        undoBtn.disabled = true;
+        aiSuggestions = [];
+        renderAiSuggestions();
+        updateWordCount();
+        renderDocsList();
+        scheduleLiveCheck();
+    }
+
+    async function createNewDoc() {
+        const res = await fetch('/api/writing/docs', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title: 'Untitled Note', content: '', goal: 'General' })
+        });
+        if (!res.ok) return;
+        const created = await res.json();
+        docs.unshift(created);
+        selectDoc(created.id);
+    }
+
+    async function saveActiveDoc() {
+        if (!activeDocId) return;
+        saveStatusEl.textContent = 'Saving...';
+        const res = await fetch(`/api/writing/docs/${activeDocId}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                title: titleEl.value.trim() || 'Untitled Note',
+                content: contentEl.value,
+                goal: goalEl.value
+            })
+        });
+        if (!res.ok) {
+            saveStatusEl.textContent = 'Save error';
+            return;
+        }
+        const updated = await res.json();
+        const idx = docs.findIndex(d => d.id === activeDocId);
+        if (idx >= 0) docs[idx] = updated;
+        renderDocsList();
+        saveStatusEl.textContent = 'Saved';
+    }
+
+    function scheduleAutoSave() {
+        saveStatusEl.textContent = 'Unsaved...';
+        clearTimeout(saveTimer);
+        saveTimer = setTimeout(saveActiveDoc, 800);
+    }
+
+    async function runLiveCheck() {
+        liveStatusEl.textContent = 'Checking...';
+        const res = await fetch('/api/writing/live-check', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: contentEl.value })
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        liveIssues = data.issues || [];
+        renderLiveIssues();
+        liveStatusEl.textContent = liveIssues.length
+            ? `${liveIssues.length} quick check(s)`
+            : 'No typos found';
+    }
+
+    function scheduleLiveCheck() {
+        clearTimeout(liveCheckTimer);
+        liveCheckTimer = setTimeout(runLiveCheck, 1500);
+    }
+
+    // Event bindings
+    document.getElementById('btn-writing-new-doc')?.addEventListener('click', createNewDoc);
+
+    document.getElementById('writing-docs-list')?.addEventListener('click', async (e) => {
+        const delBtn = e.target.closest('button[data-delete-id]');
+        if (delBtn) {
+            e.stopPropagation();
+            const id = parseInt(delBtn.dataset.deleteId, 10);
+            await fetch(`/api/writing/docs/${id}`, { method: 'DELETE' });
+            docs = docs.filter(d => d.id !== id);
+            if (activeDocId === id) activeDocId = null;
+            await loadDocs();
+            return;
+        }
+        const row = e.target.closest('[data-doc-id]');
+        if (row) selectDoc(parseInt(row.dataset.docId, 10));
+    });
+
+    titleEl?.addEventListener('input', scheduleAutoSave);
+    goalEl?.addEventListener('change', scheduleAutoSave);
+    contentEl?.addEventListener('input', () => {
+        updateWordCount();
+        scheduleAutoSave();
+        scheduleLiveCheck();
+    });
+
+    undoBtn?.addEventListener('click', () => {
+        if (undoStack.length === 0) return;
+        contentEl.value = undoStack.pop();
+        undoBtn.disabled = undoStack.length === 0;
+        updateWordCount();
+        scheduleAutoSave();
+        scheduleLiveCheck();
+    });
+
+    document.getElementById('btn-writing-suggest')?.addEventListener('click', async (e) => {
+        const text = contentEl.value.trim();
+        if (!text) return;
+        const btn = e.currentTarget;
+        const badge = document.getElementById('writing-active-model-badge');
+        btn.disabled = true;
+        btn.textContent = 'Analyzing...';
+        badge.textContent = 'Running on CPU';
+
+        // Clear old suggestions immediately before running a fresh pass
+        aiSuggestions = [];
+        renderAiSuggestions();
+
+        try {
+            const res = await fetch('/api/writing/suggest', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    text,
+                    model: modelEl.value,
+                    goal: goalEl.value
+                })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Analysis failed.');
+            aiSuggestions = (data.suggestions || []).filter(item =>
+                phraseExistsInText(contentEl.value, item.original)
+            );
+            renderAiSuggestions();
+            badge.textContent = modelEl.value === 'coedit' ? 'CoEdIT' : 'Qwen 1.5B';
+        } catch (err) {
+            document.getElementById('writing-ai-suggestions').innerHTML =
+                `<div style="padding: 0.9rem 1rem;" class="text-xs text-red-700 bg-red-50 border border-red-200 rounded-xl">${StudioApp.escapeHtml(err.message)}</div>`;
+            badge.textContent = 'Error';
+        } finally {
+            btn.disabled = false;
+            btn.textContent = '✨ Suggest Improvements';
+        }
+    });
+
+    document.getElementById('writing-live-issues')?.addEventListener('click', (e) => {
+        const acceptBtn = e.target.closest('button[data-live-accept]');
+        const discardBtn = e.target.closest('button[data-live-discard]');
+        if (acceptBtn) {
+            const idx = parseInt(acceptBtn.dataset.liveAccept, 10);
+            const item = liveIssues[idx];
+            if (item) applySuggestionToEditor(item.original, item.suggestion);
+            liveIssues.splice(idx, 1);
+            renderLiveIssues();
+            pruneStaleAiSuggestions();
+        } else if (discardBtn) {
+            const idx = parseInt(discardBtn.dataset.liveDiscard, 10);
+            liveIssues.splice(idx, 1);
+            renderLiveIssues();
+        }
+    });
+
+    document.getElementById('writing-ai-suggestions')?.addEventListener('click', (e) => {
+        const acceptBtn = e.target.closest('button[data-ai-accept]');
+        const discardBtn = e.target.closest('button[data-ai-discard]');
+        if (acceptBtn) {
+            const idx = parseInt(acceptBtn.dataset.aiAccept, 10);
+            const item = aiSuggestions[idx];
+            if (item && applySuggestionToEditor(item.original, item.suggestion)) {
+                aiSuggestions.splice(idx, 1);
+                renderAiSuggestions();
+                pruneStaleAiSuggestions();
+            }
+        } else if (discardBtn) {
+            const idx = parseInt(discardBtn.dataset.aiDiscard, 10);
+            aiSuggestions.splice(idx, 1);
+            renderAiSuggestions();
+        }
+    });
+
+    window.addEventListener('app:view-changed', (e) => {
+        if (e.detail.viewName === 'writing') {
+            loadDocs();
+        }
+    });
+})();
+</script>

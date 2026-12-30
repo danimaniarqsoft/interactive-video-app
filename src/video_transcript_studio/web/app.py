@@ -7,6 +7,7 @@ from werkzeug.utils import secure_filename
 
 from video_transcript_studio.db import database
 from video_transcript_studio.services.transcribe_service import transcription_service
+from video_transcript_studio.services.writing_service import writing_service
 
 # Support both normal execution from project root and PyInstaller frozen binaries
 if getattr(sys, "frozen", False):
@@ -211,6 +212,82 @@ def upload_and_transcribe():
 
     except Exception as e:
         return jsonify({"error": str(e)}), 500
+
+
+# ==================== ENGLISH WRITING PRACTICE API ====================
+
+@app.route("/api/writing/docs", methods=["GET"])
+def list_writing_docs():
+    """Returns all saved writing practice documents."""
+    return jsonify(database.list_writing_documents())
+
+
+@app.route("/api/writing/docs", methods=["POST"])
+def create_writing_doc():
+    """Creates a new writing practice document in SQLite."""
+    payload = request.get_json(silent=True) or {}
+    new_id = database.create_writing_document(
+        title=payload.get("title", "Untitled Note"),
+        content=payload.get("content", ""),
+        goal=payload.get("goal", "General"),
+    )
+    return jsonify(database.get_writing_document(new_id)), 201
+
+
+@app.route("/api/writing/docs/<int:doc_id>", methods=["PUT"])
+def update_writing_doc(doc_id: int):
+    """Updates a writing practice document's title, content, and goal."""
+    existing = database.get_writing_document(doc_id)
+    if not existing:
+        return jsonify({"error": "Document not found"}), 404
+
+    payload = request.get_json(silent=True) or {}
+    updated = database.update_writing_document(
+        doc_id=doc_id,
+        title=payload.get("title", existing["title"]),
+        content=payload.get("content", existing["content"]),
+        goal=payload.get("goal", existing["goal"]),
+    )
+    return jsonify(updated)
+
+
+@app.route("/api/writing/docs/<int:doc_id>", methods=["DELETE"])
+def delete_writing_doc(doc_id: int):
+    """Deletes a writing practice document."""
+    deleted = database.delete_writing_document(doc_id)
+    if not deleted:
+        return jsonify({"error": "Document not found"}), 404
+    return jsonify({"status": "deleted"})
+
+
+@app.route("/api/writing/live-check", methods=["POST"])
+def writing_live_check():
+    """Fast rule-based typo check triggered after the user pauses typing."""
+    payload = request.get_json(silent=True) or {}
+    text = payload.get("text", "")
+    return jsonify({"issues": writing_service.live_check(text)})
+
+
+@app.route("/api/writing/suggest", methods=["POST"])
+def writing_suggest():
+    """Calls the configured Hugging Face model to generate improvement cards."""
+    payload = request.get_json(silent=True) or {}
+    text = (payload.get("text") or "").strip()
+    model_key = payload.get("model", "qwen")
+    goal = payload.get("goal", "General")
+
+    if not text:
+        return jsonify({"error": "Please write some text before requesting suggestions."}), 400
+
+    try:
+        result = writing_service.suggest_improvements(
+            text=text,
+            model_key=model_key,
+            goal=goal,
+        )
+        return jsonify(result)
+    except Exception as exc:
+        return jsonify({"error": str(exc)}), 500
 
 
 def main():

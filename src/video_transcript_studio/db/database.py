@@ -96,7 +96,7 @@ def normalize_quiz(raw_quiz: Any) -> Dict[str, Any]:
 
 
 def init_db() -> None:
-    """Initializes the videos table and migrates existing tables if needed."""
+    """Initializes the videos and writing_documents tables and migrates existing tables if needed."""
     with get_connection() as conn:
         conn.execute(
             """
@@ -114,7 +114,7 @@ def init_db() -> None:
             """
         )
 
-        # Safe migrations for existing databases
+        # Safe migrations for existing videos databases
         columns = {row["name"] for row in conn.execute("PRAGMA table_info(videos)").fetchall()}
         if "quiz_json" not in columns:
             conn.execute(
@@ -131,6 +131,20 @@ def init_db() -> None:
             conn.execute(
                 "ALTER TABLE videos ADD COLUMN english_test_type TEXT NOT NULL DEFAULT 'Not Set'"
             )
+
+        # New table for English Writing Practice documents
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS writing_documents (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                content TEXT NOT NULL DEFAULT '',
+                goal TEXT NOT NULL DEFAULT 'General',
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+            """
+        )
         conn.commit()
 
 
@@ -270,3 +284,85 @@ def update_video_quiz(video_id: int, quiz_dict: Dict[str, Any]) -> Dict[str, Any
         )
         conn.commit()
     return normalized_quiz
+
+
+# ==================== WRITING DOCUMENTS CRUD ====================
+
+def list_writing_documents() -> List[Dict[str, Any]]:
+    """Returns all writing practice documents ordered by most recently updated."""
+    with get_connection() as conn:
+        rows = conn.execute(
+            """
+            SELECT id, title, content, goal, created_at, updated_at
+            FROM writing_documents
+            ORDER BY updated_at DESC, id DESC
+            """
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def get_writing_document(doc_id: int) -> Optional[Dict[str, Any]]:
+    """Returns a single writing practice document by ID."""
+    with get_connection() as conn:
+        row = conn.execute(
+            """
+            SELECT id, title, content, goal, created_at, updated_at
+            FROM writing_documents
+            WHERE id = ?
+            """,
+            (doc_id,),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def create_writing_document(
+    title: str = "Untitled Note",
+    content: str = "",
+    goal: str = "General",
+) -> int:
+    """Creates a new writing practice document and returns its ID."""
+    clean_title = (title or "").strip() or "Untitled Note"
+    clean_goal = (goal or "").strip() or "General"
+    with get_connection() as conn:
+        cursor = conn.execute(
+            """
+            INSERT INTO writing_documents (title, content, goal)
+            VALUES (?, ?, ?)
+            """,
+            (clean_title, content or "", clean_goal),
+        )
+        conn.commit()
+        return int(cursor.lastrowid)
+
+
+def update_writing_document(
+    doc_id: int,
+    title: str,
+    content: str,
+    goal: str = "General",
+) -> Optional[Dict[str, Any]]:
+    """Updates an existing writing document's title, content, and goal."""
+    clean_title = (title or "").strip() or "Untitled Note"
+    clean_goal = (goal or "").strip() or "General"
+    with get_connection() as conn:
+        conn.execute(
+            """
+            UPDATE writing_documents
+            SET title = ?, content = ?, goal = ?, updated_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+            """,
+            (clean_title, content or "", clean_goal, doc_id),
+        )
+        conn.commit()
+    return get_writing_document(doc_id)
+
+
+def delete_writing_document(doc_id: int) -> bool:
+    """Deletes a writing practice document by ID."""
+    with get_connection() as conn:
+        cursor = conn.execute(
+            "DELETE FROM writing_documents WHERE id = ?",
+            (doc_id,),
+        )
+        conn.commit()
+        return cursor.rowcount > 0
