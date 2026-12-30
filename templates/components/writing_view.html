@@ -68,6 +68,48 @@
                 </div>
             </div>
 
+            <!-- Read Aloud (Kokoro TTS) Compact Bar -->
+            <div style="padding: 0.6rem 1.5rem;" class="border-b border-slate-100 bg-white flex flex-wrap items-center justify-between gap-3">
+                <div class="flex flex-wrap items-center gap-3">
+                    <div class="flex items-center gap-1.5">
+                        <label for="writing-tts-voice" class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Voice</label>
+                        <select
+                            id="writing-tts-voice"
+                            style="padding: 0.35rem 0.65rem;"
+                            class="text-xs font-semibold border border-slate-300 rounded-lg bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                        >
+                            <option value="af_heart">Heart (US Female)</option>
+                        </select>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <label for="writing-tts-speed" class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Speed</label>
+                        <input
+                            id="writing-tts-speed"
+                            type="range"
+                            min="0.5"
+                            max="2"
+                            step="0.1"
+                            value="1"
+                            class="w-20 accent-emerald-600 cursor-pointer"
+                        />
+                        <span id="writing-tts-speed-value" class="text-xs font-semibold text-slate-600 w-8">1.0x</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2.5">
+                    <span id="writing-tts-status" class="text-[11px] font-semibold text-slate-400"></span>
+                    <button
+                        id="btn-writing-read-aloud"
+                        type="button"
+                        style="padding: 0.4rem 0.85rem; background-color: #059669; color: #ffffff; border-radius: 0.5rem;"
+                        class="text-xs font-bold uppercase tracking-wider shadow-2xs hover:opacity-90 disabled:opacity-50 cursor-pointer transition-opacity"
+                    >
+                        🔊 Read Aloud
+                    </button>
+                </div>
+            </div>
+
             <!-- White Paper Writing Surface (Generous Obsidian/Notion-like Padding) -->
             <div style="padding: 2.5rem 3rem; flex: 1; display: flex; flex-direction: column;" class="bg-white">
                 <input
@@ -84,6 +126,28 @@
                     style="flex: 1; min-height: 400px; font-size: 1.075rem; line-height: 1.9; letter-spacing: 0.01em; padding: 0.25rem 0;"
                     class="w-full resize-none text-slate-800 placeholder-slate-300 border-none focus:outline-none bg-transparent"
                 ></textarea>
+            </div>
+
+            <!-- Generated Audio Player & Download Bar -->
+            <div
+                id="writing-tts-result"
+                style="padding: 0.7rem 1.5rem;"
+                class="hidden border-t border-emerald-100 bg-emerald-50/50 flex flex-wrap items-center justify-between gap-3"
+            >
+                <div class="flex items-center gap-3 flex-1 min-w-[220px]">
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">
+                        WAV · 24 kHz
+                    </span>
+                    <audio id="writing-tts-player" controls class="h-8 flex-1"></audio>
+                </div>
+                <a
+                    id="writing-tts-download"
+                    download="kokoro-writing.wav"
+                    style="padding: 0.4rem 0.8rem; background-color: #ffffff; color: #047857; border: 1px solid #a7f3d0; border-radius: 0.5rem;"
+                    class="text-[11px] font-bold uppercase tracking-wider hover:bg-emerald-50 transition-colors"
+                >
+                    ⬇ Download WAV
+                </a>
             </div>
 
             <!-- Footer: Word Count & Live Typo Bar -->
@@ -153,6 +217,19 @@
     const liveStatusEl = document.getElementById('writing-live-status');
     const undoBtn = document.getElementById('btn-writing-undo');
 
+    // Kokoro TTS elements
+    const ttsVoiceEl = document.getElementById('writing-tts-voice');
+    const ttsSpeedEl = document.getElementById('writing-tts-speed');
+    const ttsSpeedValEl = document.getElementById('writing-tts-speed-value');
+    const ttsBtnEl = document.getElementById('btn-writing-read-aloud');
+    const ttsStatusEl = document.getElementById('writing-tts-status');
+    const ttsResultEl = document.getElementById('writing-tts-result');
+    const ttsPlayerEl = document.getElementById('writing-tts-player');
+    const ttsDownloadEl = document.getElementById('writing-tts-download');
+
+    let ttsAudioUrl = null;
+    let ttsVoicesLoaded = false;
+
     function updateWordCount() {
         const text = contentEl.value || '';
         const words = text.trim() ? text.trim().split(/\s+/).length : 0;
@@ -169,10 +246,6 @@
         return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     }
 
-    /**
-     * Checks whether `phrase` still exists cleanly inside `text`.
-     * Uses word boundaries for alphanumeric phrases so we never match inside another word.
-     */
     function buildSafeRegex(phrase, flags = '') {
         const escaped = escapeRegex(phrase);
         const startsWithWord = /^[A-Za-z0-9]/.test(phrase);
@@ -191,14 +264,9 @@
     }
 
     function collapseDuplicateWords(text) {
-        // Safely removes accidental adjacent duplicate words like "a a" or "develop develop"
         return text.replace(/\b([A-Za-z]+)\s+\1\b/gi, '$1');
     }
 
-    /**
-     * Removes any AI suggestion cards whose original phrase is no longer present
-     * after the user accepted another change (prevents overriding the wrong place).
-     */
     function pruneStaleAiSuggestions() {
         const current = contentEl.value;
         const before = aiSuggestions.length;
@@ -224,7 +292,6 @@
             return false;
         }
 
-        // Replace and automatically clean up any accidental double words or extra spaces
         let updated = current.replace(targetRegex, repl);
         updated = collapseDuplicateWords(updated);
         updated = updated.replace(/ {2,}/g, ' ');
@@ -398,6 +465,11 @@
         updateWordCount();
         renderDocsList();
         scheduleLiveCheck();
+
+        if (ttsPlayerEl && !ttsPlayerEl.paused) {
+            ttsPlayerEl.pause();
+        }
+        updateReadAloudLabel();
     }
 
     async function createNewDoc() {
@@ -462,6 +534,101 @@
         liveCheckTimer = setTimeout(runLiveCheck, 1500);
     }
 
+    // ==================== KOKORO TTS (READ ALOUD) ====================
+    function getTextToRead() {
+        const start = contentEl.selectionStart;
+        const end = contentEl.selectionEnd;
+        if (typeof start === 'number' && typeof end === 'number' && end > start) {
+            const selected = contentEl.value.slice(start, end).trim();
+            if (selected) {
+                return { text: selected, isSelection: true };
+            }
+        }
+        return { text: contentEl.value.trim(), isSelection: false };
+    }
+
+    function updateReadAloudLabel() {
+        if (!ttsBtnEl || ttsBtnEl.disabled) return;
+        const { isSelection } = getTextToRead();
+        ttsBtnEl.textContent = isSelection ? '🔊 Read Selection' : '🔊 Read Aloud';
+    }
+
+    async function loadTtsVoices() {
+        if (ttsVoicesLoaded || !ttsVoiceEl) return;
+        try {
+            const res = await fetch('/api/writing/tts/voices');
+            if (!res.ok) return;
+            const data = await res.json();
+            ttsVoiceEl.innerHTML = (data.voices || [])
+                .map(v => `<option value="${StudioApp.escapeHtml(v.id)}">${StudioApp.escapeHtml(v.name)}</option>`)
+                .join('');
+            ttsVoicesLoaded = true;
+        } catch (err) {
+            console.error('Could not load Kokoro voices:', err);
+        }
+    }
+
+    ttsSpeedEl?.addEventListener('input', () => {
+        ttsSpeedValEl.textContent = `${Number(ttsSpeedEl.value).toFixed(1)}x`;
+    });
+
+    // Keep textarea selection intact when clicking Read Aloud
+    ttsBtnEl?.addEventListener('mousedown', (e) => e.preventDefault());
+
+    ttsBtnEl?.addEventListener('click', async () => {
+        const { text, isSelection } = getTextToRead();
+        if (!text) {
+            ttsStatusEl.textContent = 'Write or select some text first.';
+            return;
+        }
+        if (text.length > 5000) {
+            ttsStatusEl.textContent = 'Text exceeds 5,000 characters (select a smaller section).';
+            return;
+        }
+
+        ttsBtnEl.disabled = true;
+        ttsBtnEl.textContent = 'Generating...';
+        ttsStatusEl.textContent = isSelection ? 'Generating selection...' : 'Generating audio...';
+
+        try {
+            const res = await fetch('/api/writing/tts/generate', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    text,
+                    voice: ttsVoiceEl.value,
+                    speed: Number(ttsSpeedEl.value),
+                }),
+            });
+
+            if (!res.ok) {
+                const errData = await res.json().catch(() => ({}));
+                throw new Error(errData.error || 'Speech generation failed.');
+            }
+
+            const audioBlob = await res.blob();
+            if (audioBlob.size === 0) throw new Error('Empty audio returned.');
+
+            if (ttsAudioUrl) URL.revokeObjectURL(ttsAudioUrl);
+            ttsAudioUrl = URL.createObjectURL(audioBlob);
+
+            ttsPlayerEl.src = ttsAudioUrl;
+            ttsDownloadEl.href = ttsAudioUrl;
+            const safeTitle = (titleEl.value.trim() || 'kokoro-writing').replace(/[^a-z0-9-_]+/gi, '_');
+            ttsDownloadEl.download = `${safeTitle}.wav`;
+
+            ttsResultEl.classList.remove('hidden');
+            ttsStatusEl.textContent = isSelection ? 'Playing selection' : 'Ready';
+            ttsPlayerEl.play().catch(() => {});
+        } catch (err) {
+            console.error(err);
+            ttsStatusEl.textContent = err.message;
+        } finally {
+            ttsBtnEl.disabled = false;
+            updateReadAloudLabel();
+        }
+    });
+
     // Event bindings
     document.getElementById('btn-writing-new-doc')?.addEventListener('click', createNewDoc);
 
@@ -486,7 +653,11 @@
         updateWordCount();
         scheduleAutoSave();
         scheduleLiveCheck();
+        updateReadAloudLabel();
     });
+    contentEl?.addEventListener('mouseup', updateReadAloudLabel);
+    contentEl?.addEventListener('keyup', updateReadAloudLabel);
+    contentEl?.addEventListener('select', updateReadAloudLabel);
 
     undoBtn?.addEventListener('click', () => {
         if (undoStack.length === 0) return;
@@ -506,7 +677,6 @@
         btn.textContent = 'Analyzing...';
         badge.textContent = 'Running on CPU';
 
-        // Clear old suggestions immediately before running a fresh pass
         aiSuggestions = [];
         renderAiSuggestions();
 
@@ -575,6 +745,7 @@
     window.addEventListener('app:view-changed', (e) => {
         if (e.detail.viewName === 'writing') {
             loadDocs();
+            loadTtsVoices();
         }
     });
 })();

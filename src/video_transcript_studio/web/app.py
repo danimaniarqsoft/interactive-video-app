@@ -2,11 +2,12 @@ import json
 import os
 from pathlib import Path
 import sys
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, render_template, request, send_file
 from werkzeug.utils import secure_filename
 
 from video_transcript_studio.db import database
 from video_transcript_studio.services.transcribe_service import transcription_service
+from video_transcript_studio.services.tts_service import tts_service
 from video_transcript_studio.services.writing_service import writing_service
 
 # Support both normal execution from project root and PyInstaller frozen binaries
@@ -288,6 +289,38 @@ def writing_suggest():
         return jsonify(result)
     except Exception as exc:
         return jsonify({"error": str(exc)}), 500
+
+
+@app.route("/api/writing/tts/voices", methods=["GET"])
+def writing_tts_voices():
+    """Returns available Kokoro TTS voices."""
+    return jsonify({"voices": tts_service.list_voices()})
+
+
+@app.route("/api/writing/tts/generate", methods=["POST"])
+def writing_tts_generate():
+    """Synthesizes speech from writing editor text (or highlighted selection) via Kokoro."""
+    payload = request.get_json(silent=True) or {}
+    text = str(payload.get("text", ""))
+    voice = str(payload.get("voice", "af_heart"))
+
+    try:
+        speed = float(payload.get("speed", 1.0))
+    except (TypeError, ValueError):
+        return jsonify({"error": "Invalid speed value."}), 400
+
+    try:
+        audio_buffer = tts_service.synthesize_wav(text=text, voice=voice, speed=speed)
+        return send_file(
+            audio_buffer,
+            mimetype="audio/wav",
+            as_attachment=False,
+            download_name="kokoro-writing.wav",
+        )
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+    except Exception as exc:
+        return jsonify({"error": f"Speech generation failed: {exc}"}), 500
 
 
 def main():
