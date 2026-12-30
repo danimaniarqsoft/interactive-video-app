@@ -10,7 +10,7 @@
                 Master Listening with Interactive Transcripts
             </h2>
             <p class="text-slate-300 text-base leading-relaxed">
-                Choose a workspace below to browse your video library, study word-by-word with keyboard replay, or fine-tune transcript JSON data stored in SQLite.
+                Choose a workspace below to browse your video library, study word-by-word with keyboard replay, fine-tune transcript JSON data stored in SQLite, or practice English writing.
             </p>
         </div>
     </div>
@@ -102,6 +102,36 @@
             </div>
         </div>
     </div>
+
+    <!-- Card 4: English Writing Practice -->
+    <div
+        id="card-open-writing"
+        class="group bg-white rounded-2xl p-6 border border-slate-200/90 shadow-md hover:shadow-xl hover:-translate-y-0.5 hover:border-violet-300 transition-all duration-200 cursor-pointer flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4"
+    >
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 shrink-0 rounded-2xl bg-violet-50 text-violet-600 flex items-center justify-center group-hover:bg-violet-600 group-hover:text-white transition-colors">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 20h9M16.5 3.5a2.121 2.121 0 113 3L7 19l-4 1 1-4L16.5 3.5z" />
+                </svg>
+            </div>
+            <div>
+                <h3 class="text-xl font-bold text-slate-900 group-hover:text-violet-600 transition-colors">
+                    English Writing Practice
+                </h3>
+                <p class="text-sm text-slate-600 mt-1">
+                    Draft notes in SQLite with debounced live typo checks and AI suggestions from Qwen 2.5 or CoEdIT.
+                </p>
+            </div>
+        </div>
+        <div class="flex items-center justify-between sm:justify-end gap-4 pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100 shrink-0">
+            <span id="home-writing-count" class="text-xs font-bold uppercase tracking-wider text-slate-400">
+                SQLite + AI Coach
+            </span>
+            <span class="text-sm font-semibold text-violet-600 group-hover:translate-x-1 transition-transform">
+                Open Writing →
+            </span>
+        </div>
+    </div>
 </section>
 
 <script>
@@ -118,11 +148,36 @@
         StudioApp.emit('app:toggle-upload', { show: true });
     });
 
+    document.getElementById('card-open-writing')?.addEventListener('click', () => {
+        StudioApp.navigateTo('writing');
+    });
+
+    async function refreshWritingCount() {
+        const countEl = document.getElementById('home-writing-count');
+        if (!countEl) return;
+        try {
+            const res = await fetch('/api/writing/docs');
+            if (!res.ok) return;
+            const docs = await res.json();
+            const count = Array.isArray(docs) ? docs.length : 0;
+            countEl.textContent = `${count} ${count === 1 ? 'Note' : 'Notes'} in DB`;
+        } catch (_) {
+            // Keep default label if unreachable
+        }
+    }
+
     window.addEventListener('app:videos-loaded', (e) => {
         const countEl = document.getElementById('home-video-count');
         if (!countEl) return;
         const count = e.detail.videos.length;
         countEl.textContent = `${count} ${count === 1 ? 'Video' : 'Videos'} in DB`;
+    });
+
+    document.addEventListener('DOMContentLoaded', refreshWritingCount);
+    window.addEventListener('app:view-changed', (e) => {
+        if (e.detail.viewName === 'home') {
+            refreshWritingCount();
+        }
     });
 })();
 </script>
